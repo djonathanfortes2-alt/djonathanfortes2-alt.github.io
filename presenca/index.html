@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Presença — Djonathan Fortes</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -37,6 +40,7 @@
   .emergencia { display: inline-block; margin-top: 14px; color: #4da3ff; font-size: 14px; }
   .trocar { display: inline-block; margin-top: 22px; color: #7c8aa5; font-size: 14px; background: none; border: none; width: auto; padding: 6px; font-weight: 500; }
   .hidden { display: none !important; }
+  .versao { color: #52627d; font-size: 11px; margin-top: 26px; }
 </style>
 </head>
 <body>
@@ -68,6 +72,7 @@
     <p class="ok" id="ok-texto">Presença registrada ✅</p>
     <button class="trocar" id="btn-denovo">Marcar de novo</button>
   </div>
+  <p class="versao">presença v2</p>
 </div>
 
 <script>
@@ -151,33 +156,85 @@
     mostrar("tela-ok");
   }
 
+  function montarDados(p) {
+    var dados = new URLSearchParams();
+    dados.set(E_NOME, p.nome);
+    dados.set(E_TIPO, p.tipo);
+    dados.set(E_TOKEN, p.token || "");
+    if (p.tipo === "justificativa") dados.set(E_MOTIVO, p.motivo || "");
+    else dados.set(E_MOTIVO, "registro:" + p.id);
+    return dados;
+  }
+
+  function enviar(p) {
+    var corpo = montarDados(p).toString();
+    var beaconOk = false;
+    try {
+      beaconOk = !!(navigator.sendBeacon && navigator.sendBeacon(
+        FORM, new Blob([corpo], { type: "application/x-www-form-urlencoded;charset=UTF-8" })));
+    } catch (e) { beaconOk = false; }
+    var promessa;
+    try {
+      promessa = fetch(FORM, {
+        method: "POST", mode: "no-cors", keepalive: true, cache: "no-store",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: corpo
+      });
+    } catch (e) { promessa = Promise.reject(e); }
+    return promessa.then(function () { return true; }).catch(function () { return beaconOk; });
+  }
+
+  function pendenteSalvo() {
+    try { return JSON.parse(localStorage.getItem("presenca_pendente") || "null"); } catch (e) { return null; }
+  }
+  function salvarPendente(p) { localStorage.setItem("presenca_pendente", JSON.stringify(p)); }
+  function limparPendente(id) {
+    var p = pendenteSalvo();
+    if (p && p.id === id) localStorage.removeItem("presenca_pendente");
+  }
+  function reenviarPendente() {
+    var p = pendenteSalvo();
+    if (p && p.data === hoje()) enviar(p);
+  }
+
   function registrar(tipo) {
     var btn = tipo === "justificativa" ? $("btn-justificar") : $("btn-presenca");
     btn.disabled = true;
     if (tipo === "presenca") btn.textContent = "Registrando...";
-    var dados = new URLSearchParams();
-    dados.set(E_NOME, nome);
-    dados.set(E_TIPO, tipo);
-    dados.set(E_TOKEN, token);
-    if (tipo === "justificativa") dados.set(E_MOTIVO, $("motivo").value.trim());
-    fetch(FORM, { method: "POST", mode: "no-cors", body: dados })
-      .then(function () {
-        var hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-        localStorage.setItem("presenca_marcada", JSON.stringify({ data: hoje(), tipo: tipo, hora: hora, nome: nome }));
+    var hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    var p = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      data: hoje(), tipo: tipo, hora: hora, nome: nome, token: token,
+      motivo: tipo === "justificativa" ? $("motivo").value.trim() : ""
+    };
+    salvarPendente(p);
+    enviar(p).then(function (ok) {
+      if (ok) {
+        localStorage.setItem("presenca_marcada", JSON.stringify(p));
         abrirOk(tipo, hora, false);
-      })
-      .catch(function () {
+      } else {
         btn.disabled = false;
         if (tipo === "presenca") btn.textContent = "✅ Marcar presença";
         var erro = $("erro");
-        erro.textContent = "Não consegui registrar. Confere tua internet e toca de novo.";
+        erro.textContent = "Não consegui registrar agora. Confere tua internet e toca de novo — eu também tento reenviar sozinho quando a conexão voltar.";
         erro.classList.remove("hidden");
         var msg = encodeURIComponent("Prof, sou " + nome + " e não consegui " +
           (tipo === "justificativa" ? "justificar minha falta" : "marcar presença") + " na página.");
         $("emergencia").href = "https://wa.me/" + WHATS_PROF + "?text=" + msg;
         $("emergencia").classList.remove("hidden");
-      });
+      }
+    });
+    // Reenvios de segurança: se o primeiro envio se perder (app fechado,
+    // rede instável), as cópias chegam depois; a lista ignora duplicidade
+    // do mesmo aluno no mesmo dia.
+    setTimeout(function () { enviar(p); }, 3000);
+    setTimeout(function () { enviar(p).then(function () { limparPendente(p.id); }); }, 10000);
   }
+
+  window.addEventListener("online", reenviarPendente);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") reenviarPendente();
+  });
 
   $("btn-salvar").addEventListener("click", function () {
     var v = $("nome").value.trim();
@@ -192,16 +249,27 @@
   $("btn-trocar").addEventListener("click", function () {
     localStorage.removeItem("presenca_nome");
     localStorage.removeItem("presenca_marcada");
-    nome = ""; $("nome").value = "";
+    localStorage.removeItem("presenca_pendente");
+    localStorage.removeItem("presenca_token");
+    nome = ""; token = ""; $("nome").value = "";
     mostrar("tela-nome");
   });
   $("btn-denovo").addEventListener("click", function () {
     localStorage.removeItem("presenca_marcada");
+    localStorage.removeItem("presenca_pendente");
     abrirBotoes();
   });
 
   var marcada = jaMarcou();
+  reenviarPendente();
   if (nome && marcada && marcada.data === hoje() && norm(marcada.nome) === norm(nome)) {
+    // Cura silenciosa: se a marcação de hoje se perdeu no caminho, reabrir
+    // o link reenvia a mesma marcação; a lista ignora duplicidade.
+    enviar({
+      id: marcada.id || ("reenvio-" + marcada.data + "-" + norm(nome)),
+      data: marcada.data, tipo: marcada.tipo, hora: marcada.hora,
+      nome: nome, token: marcada.token || token, motivo: marcada.motivo || ""
+    });
     abrirOk(marcada.tipo, marcada.hora, true);
   } else if (nome) {
     abrirBotoes();
