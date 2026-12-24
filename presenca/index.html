@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Presença — Djonathan Fortes</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #05070d; color: #fff; min-height: 100dvh;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .card { width: 100%; max-width: 420px; text-align: center; }
+  .brand { font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: #4da3ff; font-weight: 700; }
+  h1 { font-size: 30px; margin: 8px 0 4px; }
+  .sub { color: #aab4c8; font-size: 15px; margin-bottom: 28px; }
+  label { display: block; text-align: left; font-size: 14px; color: #aab4c8; margin-bottom: 8px; }
+  input[type="text"], textarea {
+    width: 100%; padding: 16px; font-size: 18px; border-radius: 14px;
+    border: 2px solid #22304d; background: #0d1424; color: #fff; outline: none;
+  }
+  input[type="text"]:focus, textarea:focus { border-color: #1e7bff; }
+  textarea { font-size: 16px; min-height: 64px; resize: vertical; margin-top: 14px; }
+  button {
+    width: 100%; padding: 20px; font-size: 20px; font-weight: 800; border: none;
+    border-radius: 16px; cursor: pointer; margin-top: 16px;
+  }
+  .btn-presenca { background: #1e7bff; color: #fff; }
+  .btn-presenca:active { background: #1663cc; }
+  .btn-justificar { background: #141d31; color: #fff; border: 2px solid #22304d; font-size: 17px; padding: 16px; }
+  button:disabled { opacity: .55; }
+  .ok { font-size: 26px; font-weight: 800; line-height: 1.35; }
+  .ok .hora { display: block; font-size: 16px; font-weight: 500; color: #aab4c8; margin-top: 10px; }
+  .erro { color: #ff8a8a; font-size: 16px; margin-top: 18px; line-height: 1.45; }
+  .emergencia { display: inline-block; margin-top: 14px; color: #4da3ff; font-size: 14px; }
+  .trocar { display: inline-block; margin-top: 22px; color: #7c8aa5; font-size: 14px; background: none; border: none; width: auto; padding: 6px; font-weight: 500; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">Djonathan Fortes</div>
+
+  <div id="tela-nome">
+    <h1>Presença no treino</h1>
+    <p class="sub">Coloca teu nome uma vez só. Depois é só tocar no botão toda vez que treinar.</p>
+    <label for="nome">Teu nome</label>
+    <input type="text" id="nome" autocomplete="name" placeholder="Ex.: Grazi">
+    <button class="btn-presenca" id="btn-salvar">Continuar</button>
+  </div>
+
+  <div id="tela-botoes" class="hidden">
+    <h1 id="oi">Oi!</h1>
+    <p class="sub">Treinou hoje? Toca aí 👇</p>
+    <button class="btn-presenca" id="btn-presenca">✅ Marcar presença</button>
+    <div id="bloco-justificar">
+      <textarea id="motivo" placeholder="Motivo da falta (opcional)"></textarea>
+      <button class="btn-justificar" id="btn-justificar">Justificar falta</button>
+    </div>
+    <p class="erro hidden" id="erro"></p>
+    <a class="emergencia hidden" id="emergencia" href="#" target="_blank" rel="noopener">Se não registrar de jeito nenhum, chama o prof no WhatsApp</a>
+    <br><button class="trocar" id="btn-trocar">Não é você? Trocar nome</button>
+  </div>
+
+  <div id="tela-ok" class="hidden">
+    <p class="ok" id="ok-texto">Presença registrada ✅</p>
+    <button class="trocar" id="btn-denovo">Marcar de novo</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdZzYdQ8mMpU-0lfM5HCl2lgJkwtoDUK6qbYyOP5vLe7OOlaw/formResponse";
+  var E_NOME = "entry.7060409", E_TIPO = "entry.1524202919", E_TOKEN = "entry.721597655", E_MOTIVO = "entry.1281128221";
+  var WHATS_PROF = "5551982359585";
+
+  // Horários padrão por aluno (dia da semana JS: 0=dom ... 6=sáb) -> minutos do dia
+  var AGENDA = {
+    bruna:    {1:[540], 3:[600]},
+    tiago:    {1:[600], 2:[600], 4:[600], 5:[600]},
+    fe:       {1:[660], 2:[660], 4:[660], 5:[660]},
+    cindy:    {1:[1020], 3:[1020], 5:[1020]},
+    luh:      {1:[1080], 2:[1110], 4:[1110]},
+    rafael:   {1:[1140], 2:[1170], 4:[1170]},
+    ro:       {2:[480], 4:[480]},
+    grazi:    {2:[540], 3:[540], 4:[540], 5:[540]},
+    leticia:  {2:[1050], 4:[1050]},
+    sandro:   {2:[1110], 4:[1110]},
+    ju:       {3:[480]},
+    rosane:   {3:[660]},
+    pedro:    {3:[1080]},
+    flavio:   {3:[1140]}
+  };
+  var APELIDOS = { fernanda:"fe", rafa:"rafael", lu:"luh", le:"leticia", juliana:"ju", thiago:"tiago" };
+
+  function norm(s) {
+    return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().split(/\s+/)[0];
+  }
+  function chave(nome) { var n = norm(nome); return APELIDOS[n] || n; }
+
+  var params = new URLSearchParams(location.search);
+  var token = params.get("token") || localStorage.getItem("presenca_token") || "";
+  var nome = params.get("nome") || localStorage.getItem("presenca_nome") || "";
+  if (params.get("token")) localStorage.setItem("presenca_token", token);
+  if (params.get("nome")) localStorage.setItem("presenca_nome", nome);
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function hoje() {
+    var d = new Date();
+    return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate();
+  }
+  function jaMarcou() {
+    try { return JSON.parse(localStorage.getItem("presenca_marcada") || "null"); } catch (e) { return null; }
+  }
+
+  function justificativaLiberada() {
+    var horarios = (AGENDA[chave(nome)] || {})[new Date().getDay()];
+    if (!horarios) return true;
+    var agora = new Date(); var min = agora.getHours()*60 + agora.getMinutes();
+    for (var i = 0; i < horarios.length; i++) {
+      if (min >= horarios[i] - 45 && min <= horarios[i] + 120) return false;
+    }
+    return true;
+  }
+
+  function mostrar(tela) {
+    ["tela-nome","tela-botoes","tela-ok"].forEach(function (t) {
+      $(t).classList.toggle("hidden", t !== tela);
+    });
+  }
+
+  function abrirBotoes() {
+    $("oi").textContent = "Oi, " + nome.split(/\s+/)[0] + "!";
+    $("bloco-justificar").classList.toggle("hidden", !justificativaLiberada());
+    $("erro").classList.add("hidden");
+    $("emergencia").classList.add("hidden");
+    $("btn-presenca").disabled = false;
+    $("btn-justificar").disabled = false;
+    $("btn-presenca").textContent = "✅ Marcar presença";
+    mostrar("tela-botoes");
+  }
+
+  function abrirOk(tipo, hora, jaEstava) {
+    var rotulo = tipo === "justificativa" ? "Justificativa registrada ✅" : "Presença registrada ✅";
+    if (jaEstava) rotulo = (tipo === "justificativa" ? "Justificativa" : "Presença") + " de hoje já registrada ✅";
+    $("ok-texto").innerHTML = rotulo + '<span class="hora">' +
+      new Date().toLocaleDateString("pt-BR") + " às " + hora + "</span>";
+    mostrar("tela-ok");
+  }
+
+  function registrar(tipo) {
+    var btn = tipo === "justificativa" ? $("btn-justificar") : $("btn-presenca");
+    btn.disabled = true;
+    if (tipo === "presenca") btn.textContent = "Registrando...";
+    var dados = new URLSearchParams();
+    dados.set(E_NOME, nome);
+    dados.set(E_TIPO, tipo);
+    dados.set(E_TOKEN, token);
+    if (tipo === "justificativa") dados.set(E_MOTIVO, $("motivo").value.trim());
+    fetch(FORM, { method: "POST", mode: "no-cors", body: dados })
+      .then(function () {
+        var hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        localStorage.setItem("presenca_marcada", JSON.stringify({ data: hoje(), tipo: tipo, hora: hora, nome: nome }));
+        abrirOk(tipo, hora, false);
+      })
+      .catch(function () {
+        btn.disabled = false;
+        if (tipo === "presenca") btn.textContent = "✅ Marcar presença";
+        var erro = $("erro");
+        erro.textContent = "Não consegui registrar. Confere tua internet e toca de novo.";
+        erro.classList.remove("hidden");
+        var msg = encodeURIComponent("Prof, sou " + nome + " e não consegui " +
+          (tipo === "justificativa" ? "justificar minha falta" : "marcar presença") + " na página.");
+        $("emergencia").href = "https://wa.me/" + WHATS_PROF + "?text=" + msg;
+        $("emergencia").classList.remove("hidden");
+      });
+  }
+
+  $("btn-salvar").addEventListener("click", function () {
+    var v = $("nome").value.trim();
+    if (!v) { $("nome").focus(); return; }
+    nome = v;
+    localStorage.setItem("presenca_nome", nome);
+    abrirBotoes();
+  });
+  $("nome").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btn-salvar").click(); });
+  $("btn-presenca").addEventListener("click", function () { registrar("presenca"); });
+  $("btn-justificar").addEventListener("click", function () { registrar("justificativa"); });
+  $("btn-trocar").addEventListener("click", function () {
+    localStorage.removeItem("presenca_nome");
+    localStorage.removeItem("presenca_marcada");
+    nome = ""; $("nome").value = "";
+    mostrar("tela-nome");
+  });
+  $("btn-denovo").addEventListener("click", function () {
+    localStorage.removeItem("presenca_marcada");
+    abrirBotoes();
+  });
+
+  var marcada = jaMarcou();
+  if (nome && marcada && marcada.data === hoje() && norm(marcada.nome) === norm(nome)) {
+    abrirOk(marcada.tipo, marcada.hora, true);
+  } else if (nome) {
+    abrirBotoes();
+  } else {
+    mostrar("tela-nome");
+  }
+})();
+</script>
+</body>
+</html>
