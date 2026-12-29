@@ -59,36 +59,6 @@ window.APP_DADOS = {
    ]
   },
   {
-   "nome": "Aluno Teste 2",
-   "objetivo": "Aluno de teste criado pelo painel do professor em 29/12/2026 para validar o fluxo professor -> sincronizacao -> aluno. Remover apos a validacao.",
-   "treinos": [
-   {
-       "titulo": "Treino A — Corpo todo",
-       "dia": "",
-       "nota": "",
-       "exercicios": [
-           {
-               "nome": "Agachamento livre com barra",
-               "series": 3,
-               "reps": "10",
-               "descanso": "90s",
-               "obs": "",
-               "video": "https://www.youtube.com/watch?v=rM6SDUdl9fs"
-           },
-           {
-               "nome": "Flexão de braços",
-               "series": 3,
-               "reps": "12",
-               "descanso": "60s",
-               "obs": "",
-               "video": ""
-           }
-       ]
-   }
-   ],
-   "ultimasCargas": []
-  },
-  {
    "nome": "Bruna",
    "treinos": [],
    "ultimasCargas": []
