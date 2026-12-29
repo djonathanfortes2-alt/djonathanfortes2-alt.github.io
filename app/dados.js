@@ -1,7 +1,7 @@
 // App de Treinos — dados publicados. Gerado a partir do retrato fiel do espaço app-de-treinos
 // (hidden_files/retrato-app-treinos-2026-12-28.json). Para atualizar: editar este arquivo e republicar a pasta app/.
 window.APP_DADOS = {
- "geradoEm": "2026-12-28",
+ "geradoEm": "2026-12-29",
  "origem": "Espaço app-de-treinos — republicar este arquivo para atualizar alunos/treinos/cargas sincronizadas",
  "alunos": [
   {
@@ -48,6 +48,43 @@ window.APP_DADOS = {
       }
      ]
     }
+   ],
+   "ultimasCargas": [
+    {
+     "exercicio": "Supino reto com barra",
+     "carga": "60",
+     "repeticoes": "10",
+     "quando": "2026-12-29"
+    }
+   ]
+  },
+  {
+   "nome": "Aluno Teste 2",
+   "objetivo": "Aluno de teste criado pelo painel do professor em 29/12/2026 para validar o fluxo professor -> sincronizacao -> aluno. Remover apos a validacao.",
+   "treinos": [
+   {
+       "titulo": "Treino A — Corpo todo",
+       "dia": "",
+       "nota": "",
+       "exercicios": [
+           {
+               "nome": "Agachamento livre com barra",
+               "series": 3,
+               "reps": "10",
+               "descanso": "90s",
+               "obs": "",
+               "video": "https://www.youtube.com/watch?v=rM6SDUdl9fs"
+           },
+           {
+               "nome": "Flexão de braços",
+               "series": 3,
+               "reps": "12",
+               "descanso": "60s",
+               "obs": "",
+               "video": ""
+           }
+       ]
+   }
    ],
    "ultimasCargas": []
   },
