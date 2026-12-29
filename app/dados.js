@@ -1,5 +1,6 @@
 // App de Treinos — dados publicados. Gerado a partir do retrato fiel do espaço app-de-treinos
 // (hidden_files/retrato-app-treinos-2026-12-28.json). Para atualizar: editar este arquivo e republicar a pasta app/.
+// v4: cada aluno tem "token" (link pessoal ?aluno=<token>) e "whatsapp" quando cadastrado.
 window.APP_DADOS = {
  "geradoEm": "2026-12-29",
  "origem": "Espaço app-de-treinos — republicar este arquivo para atualizar alunos/treinos/cargas sincronizadas",
@@ -7,6 +8,7 @@ window.APP_DADOS = {
   {
    "nome": "Aluno Teste",
    "whatsapp": "5551982359585",
+   "token": "g2hv7tz959",
    "objetivo": "Aluno de teste do próprio Djonathan, para testar o app como aluno",
    "treinos": [
     {
@@ -60,71 +62,99 @@ window.APP_DADOS = {
   },
   {
    "nome": "Bruna",
+   "whatsapp": "5551985220737",
+   "token": "jwatbufct3",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Cindy",
+   "whatsapp": "5551993662044",
+   "token": "42tmca4tda",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Fe",
+   "whatsapp": "5551992928451",
+   "token": "wghpcme22q",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Flavio",
+   "whatsapp": "5551993735107",
+   "token": "t4aahu4rgv",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Grazi",
+   "whatsapp": "5551981450115",
+   "token": "n5bm5pggdt",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Ju",
+   "whatsapp": "5551999034001",
+   "token": "xfwz92hmqc",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Letícia",
+   "whatsapp": "5551996431102",
+   "token": "yumn244yab",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Luh",
+   "whatsapp": "5551986282801",
+   "token": "t8bshp9qu2",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Pedro",
+   "whatsapp": "5551981843344",
+   "token": "b44dn32k33",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Rafael",
+   "whatsapp": "5551996524162",
+   "token": "jdvz75fnbw",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Ro",
+   "whatsapp": "5551998124629",
+   "token": "hxrvn36797",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Rosane",
+   "whatsapp": "5551998124629",
+   "token": "evjpny4p25",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Sandro",
+   "whatsapp": "5551992207279",
+   "token": "bxw75kmmwf",
    "treinos": [],
    "ultimasCargas": []
   },
   {
    "nome": "Tiago",
+   "whatsapp": "5551998752446",
+   "token": "nzxzrc2cqw",
    "treinos": [],
    "ultimasCargas": []
   }
