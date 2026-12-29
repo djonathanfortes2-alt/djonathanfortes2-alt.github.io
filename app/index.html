@@ -62,6 +62,16 @@
   button:active { transform: scale(.985); }
   .btn-azul { background: #1e7bff; color: #fff; }
   .btn-azul:active { background: #1663cc; }
+  /* v5.2: botão "Abrir no Safari" (link x-safari-) no iPhone em webview */
+  .btn-safari {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; margin-top: 10px; padding: 15px; box-sizing: border-box;
+    font-size: 17px; font-weight: 800; text-decoration: none; cursor: pointer;
+    border-radius: 14px; background: #fff; color: #0b5ed7;
+    border: 2px solid #4da3ff; box-shadow: 0 8px 22px rgba(30,123,255,.35);
+  }
+  .btn-safari:active { background: #dbeafe; }
+  .btn-safari svg { width: 26px; height: 26px; flex: none; display: block; }
   .btn-escuro { background: #141d31; color: #fff; border: 2px solid #22304d; font-size: 16px; padding: 15px; }
   button:disabled { opacity: .55; }
   .sugestoes { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
@@ -201,6 +211,7 @@
         </div>
       </div>
       <button class="btn-azul" id="btn-instalar">Baixar app</button>
+      <a class="btn-safari hidden" id="btn-safari" href="#">Abrir no Safari</a>
       <div class="guia hidden" id="guia-instalar"></div>
     </div>
     <div class="centro"><button class="discreto" id="btn-professor">Área do professor</button></div>
@@ -220,6 +231,7 @@
         </div>
       </div>
       <button class="btn-azul" id="btn-instalar-2">Baixar app</button>
+      <a class="btn-safari hidden" id="btn-safari-2" href="#">Abrir no Safari</a>
       <div class="guia hidden" id="guia-instalar-2"></div>
     </div>
     <div class="card">
@@ -1124,7 +1136,7 @@
   var TEXTO_INSTALAR = {
     "prompt": "Instala na tela inicial com <b>1 toque</b>: toca no botão e confirma em <b>“Instalar”</b>.",
     "android-webview": "Tu abriu o link pelo WhatsApp. Toca em <b>Baixar app</b>: o app <b>abre no Chrome e instala de lá</b> — sem copiar link e sem trocar de aplicativo na mão.",
-    "ios-webview": "Tu abriu o link pelo WhatsApp. No iPhone, instalar é pelo <b>Safari</b>: toca no botão que eu te mostro o toque exato. É rapidinho.",
+    "ios-webview": "Tu abriu o link pelo WhatsApp. No iPhone, instalar é pelo <b>Safari</b>: toca no botão branco <b>“Abrir no Safari”</b> aqui embaixo — a página abre lá direto, <b>sem copiar link</b>. É rapidinho.",
     "ios-safari": "Instala na tela inicial para abrir teu treino com um toque, igual a um aplicativo. Toca no botão e segue os <b>3 toques</b>.",
     "ios-outro": "No iPhone, a instalação é pelo <b>Safari</b>. Toca no botão que eu te mostro como abrir esta página lá.",
     "navegador": "Instala o app na tela inicial para abrir teu treino com um toque, igual a um aplicativo."
@@ -1134,6 +1146,35 @@
     var ctx = contextoInstalar();
     ["instalar-texto", "instalar-texto-2"].forEach(function (id) {
       var el = $(id); if (el) el.innerHTML = TEXTO_INSTALAR[ctx];
+    });
+    configurarBotoesSafari(ctx);
+  }
+  // v5.2: no iPhone dentro do WhatsApp (ou outro navegador embutido), o
+  // cartão ganha um botão de verdade "Abrir no Safari": um link com o
+  // esquema x-safari-https:// apontando para a URL COMPLETA deste aluno
+  // (token preservado). Em muitos aparelhos o Safari abre com 1 toque;
+  // onde o WhatsApp/iOS ignora o esquema, a página continua visível e o
+  // guia de 2 toques (••• -> "Abrir no Safari") aparece logo abaixo como
+  // rede de segurança — sem copiar/colar nada em nenhum cenário.
+  function configurarBotoesSafari(ctx) {
+    [["btn-safari", "guia-instalar"], ["btn-safari-2", "guia-instalar-2"]].forEach(function (par) {
+      var b = $(par[0]); if (!b) return;
+      if (ctx !== "ios-webview") { b.classList.add("hidden"); return; }
+      b.innerHTML = IC_INSTALAR.safari + "<span>Abrir no Safari</span>";
+      b.setAttribute("href", urlParaSafari());
+      b.classList.remove("hidden");
+      if (!b.dataset.ligado) {
+        b.dataset.ligado = "1";
+        b.addEventListener("click", function () {
+          var elGuia = $(par[1]);
+          setTimeout(function () {
+            // Se o Safari tivesse aberto, esta página estaria oculta.
+            // Continuou visível = o webview ignorou o esquema: mostra o
+            // guia de reserva na mesma tela, sem mensagem de erro.
+            if (!document.hidden) mostrarGuia(elGuia, "ios-webview");
+          }, 700);
+        });
+      }
     });
   }
   // Endereço completo DESTE aluno (com o token), para o salto entre
@@ -1146,6 +1187,11 @@
     if (tok && !u.searchParams.get("aluno")) u.searchParams.set("aluno", tok);
     u.searchParams.delete("professor");
     return u;
+  }
+  function urlParaSafari() {
+    // x-safari-https:// + a URL completa do aluno (com ?aluno=<token>):
+    // é o esquema que pede ao iOS para abrir o endereço no Safari.
+    return "x-safari-" + urlParaAbrirNoNavegador().href;
   }
   function intentParaChrome() {
     var u = urlParaAbrirNoNavegador();
