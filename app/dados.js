@@ -663,7 +663,13 @@ window.APP_DADOS = {
    "nome": "Pular corda",
    "grupo": "Cardio",
    "video": ""
+  },
+  {
+   "id": "exmy9alm7iprmzbt",
+   "nome": "Exercicio Teste V60 Biblioteca",
+   "grupo": "Costas",
+   "video": "https://www.youtube.com/watch?v=E2EVIDEOV60"
   }
  ],
- "sincronizadoEm": "2026-12-29T19:31:06-03:00"
+ "sincronizadoEm": "2026-12-29T19:43:50-03:00"
 };
