@@ -48,8 +48,14 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET") return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // dados.js (e o index) NUNCA podem vir do cache HTTP do navegador/CDN:
+  // o GitHub Pages serve esses arquivos com cache de minutos, e era isso
+  // que fazia o painel do professor abrir com cargas antigas mesmo com o
+  // SW em "rede primeiro" — o fetch comum respeita o cache HTTP. Com
+  // cache:"no-store" a busca ignora qualquer cópia guardada.
+  var fresco = url.pathname.endsWith("dados.js") || url.pathname.endsWith("index.html") || url.pathname.endsWith("/");
   e.respondWith(
-    fetch(req).then(function (resp) {
+    fetch(req, fresco ? { cache: "no-store" } : undefined).then(function (resp) {
       var copia = resp.clone();
       caches.open(CACHE).then(function (c) { c.put(req, copia); });
       return resp;
