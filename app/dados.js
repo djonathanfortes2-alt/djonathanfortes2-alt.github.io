@@ -53,8 +53,14 @@ window.APP_DADOS = {
    ],
    "ultimasCargas": [
     {
+     "exercicio": "Tríceps pulley com corda",
+     "carga": "66,6",
+     "repeticoes": "12-15",
+     "quando": "2026-12-29"
+    },
+    {
      "exercicio": "Supino reto com barra",
-     "carga": "9088",
+     "carga": "9088848",
      "repeticoes": "8-10",
      "quando": "2026-12-29"
     }
@@ -586,5 +592,5 @@ window.APP_DADOS = {
    "video": ""
   }
  ],
- "sincronizadoEm": "2026-12-29T15:54:45-03:00"
+ "sincronizadoEm": "2026-12-29T16:14:16-03:00"
 };
