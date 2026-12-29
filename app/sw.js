@@ -1,4 +1,4 @@
-// App de Treinos — service worker (v6.0)
+// App de Treinos — service worker (v6.1)
 //
 // Papel dele: (1) tornar o app instalável de verdade no Android — sem um
 // service worker ativo o Chrome não oferece a instalação pelo botão;
@@ -12,7 +12,7 @@
 // worker antigo ser substituído (o install já chama skipWaiting e o
 // activate já chama clients.claim, então a versão nova assume na hora e a
 // página aberta recarrega pelo controllerchange).
-var CACHE = "apptreinos-v60";
+var CACHE = "apptreinos-v61";
 var ESSENCIAIS = [
   "./",
   "./index.html",

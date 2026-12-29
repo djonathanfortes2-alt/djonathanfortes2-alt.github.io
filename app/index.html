@@ -239,7 +239,6 @@
   }
   .btn-mini.azul { background: #1e7bff; border-color: #1e7bff; }
   .linha-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
-  .pt-ex { border-top: 1px solid #1a2742; padding-top: 12px; margin-top: 12px; }
   .pt-ex .grade { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
   .pt-ex .grade label { margin: 0 0 4px; font-size: 12px; }
   .pt-ex .grade input { padding: 12px; font-size: 16px; }
@@ -247,6 +246,31 @@
   .pt-ex-opcao { display: block; width: 100%; text-align: left; background: #0d1526; color: #e8eef7; border: 1px solid #22314f; border-radius: 10px; padding: 10px 12px; margin-top: 6px; font-size: 15px; cursor: pointer; }
   .pt-ex-opcao small { color: #7c8aa5; }
   .pt-ex-vazio { color: #aab4c8; font-size: 14px; margin-top: 8px; }
+  /* v6.1: cada exercício do editor é uma CÉDULA própria (cartão) que o
+     professor movimenta com ↑ ↓; grupo bi/tri-série é um bloco só. */
+  .pt-ex { border: 2px solid #22314f; border-radius: 14px; background: #0b1220; padding: 12px; margin-top: 12px; }
+  .pt-ex-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pt-ex-cab .pt-ex-rotulo { font-weight: 700; font-size: 15px; margin: 0; }
+  .pt-moveres { display: flex; gap: 6px; }
+  .pt-moveres .btn-mini { margin-top: 0; padding: 8px 14px; font-size: 17px; }
+  .pt-cargas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .pt-cargas > div { background: #0d1526; border: 1px solid #22314f; border-radius: 10px; padding: 8px 10px; }
+  .pt-cargas label { margin: 0 0 4px; font-size: 12px; }
+  .pt-carga-valor { font-size: 19px; font-weight: 800; color: #ffd34d; }
+  .pt-carga-valor small { display: block; font-size: 11px; font-weight: 400; color: #7c8aa5; }
+  .pt-cargas input { padding: 10px; font-size: 16px; }
+  .pt-grupo { border: 2px solid #8a6d1f; border-radius: 14px; background: #171307; padding: 10px; margin-top: 12px; }
+  .pt-grupo .pt-ex { margin-top: 8px; }
+  .pt-grupo-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .selo-grupo { background: #8a6d1f; color: #fff; font-weight: 800; font-size: 13px; border-radius: 999px; padding: 4px 10px; }
+  .pt-grupo-cab .btn-mini { margin-top: 0; }
+  /* v6.1: execução do aluno — grupo bi/tri-série num bloco só, colado. */
+  .grupo-exec { border: 2px solid #8a6d1f; border-radius: 16px; background: #171307; padding: 10px; margin-bottom: 14px; }
+  .grupo-exec .card { margin-bottom: 10px; }
+  .grupo-exec .card:last-child { margin-bottom: 0; }
+  .grupo-exec-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .grupo-exec-dica { color: #d8c58a; font-size: 13px; }
+  .carga-alvo { display: inline-block; background: #12325e; color: #bcd8ff; border: 1px solid #1e7bff; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; margin-top: 6px; }
   .bib-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #1a2742; }
   .bib-item .bib-nome { flex: 1; font-size: 15px; }
   .bib-item .bib-grupo { color: #7c8aa5; font-size: 12px; }
@@ -428,8 +452,8 @@
       <option>Domingo</option>
     </select>
     <div id="pt-exercicios"></div>
-    <button class="btn-escuro" id="btn-pt-add-ex">➕ Adicionar exercício</button>
-    <button class="btn-escuro" id="btn-pt-add-bib">＋ Acrescentar exercício</button>
+    <button class="btn-escuro" id="btn-pt-add-ex">＋ Acrescentar exercício</button>
+    <button class="btn-escuro" id="btn-pt-add-bib">＋ Criar exercício na biblioteca</button>
     <button class="btn-azul" id="btn-pt-salvar">Salvar treino</button>
     <p class="erro hidden" id="erro-pt"></p>
   </div>
@@ -448,7 +472,7 @@
     <p class="erro hidden" id="erro-bf"></p>
   </div>
 
-  <p class="versao">App de Treinos v6.0 · treino montado por Djonathan Fortes</p>
+  <p class="versao">App de Treinos v6.1 · treino montado por Djonathan Fortes</p>
 </div>
 
 <script src="dados.js"></script>
@@ -967,11 +991,15 @@
     $("treino-meta").textContent = (treinoAtual.dia || "") + (treinoAtual.nota ? " · " + treinoAtual.nota : "");
     var cont = $("exercicios");
     cont.innerHTML = "";
-    treinoAtual.exercicios.forEach(function (e, exi) {
+    // v6.1: exercícios com o mesmo "grupo" (bi/tri-série) aparecem num
+    // bloco só, colados, com o selo do grupo; a carga alvo do professor
+    // aparece junto de cada exercício que a tiver.
+    function cartaoExercicio(e, exi) {
       var card = document.createElement("div");
       card.className = "card";
       var id = ytId(e.video);
       var html = "<h3>" + esc(e.nome) + "</h3><p class='meta'>" + esc(e.series) + " séries × " + esc(e.reps) + " reps · descanso " + esc(e.descanso) + (e.obs ? " · " + esc(e.obs) : "") + "</p>";
+      if (e.cargaAlvo) html += "<span class='carga-alvo'>🎯 Carga alvo: " + esc(e.cargaAlvo) + " kg</span>";
       if (id) {
         html += "<div class='video'><iframe src='https://www.youtube-nocookie.com/embed/" + id + "' title='Vídeo do exercício' allow='accelerometer; encrypted-media; picture-in-picture' allowfullscreen loading='lazy'></iframe></div>" +
           "<p class='meta' style='font-size:13px;'>O vídeo não abriu? <a href='https://www.youtube.com/watch?v=" + id + "' target='_blank' rel='noopener' style='color:#4da3ff;'>Toca aqui para ver no YouTube</a></p>";
@@ -986,8 +1014,32 @@
           "<button class='feita" + (s.feita ? " ok" : "") + "' data-exi='" + exi + "' data-i='" + i + "'>" + (s.feita ? "✓" : "○") + "</button></div>";
       });
       card.innerHTML = html;
-      cont.appendChild(card);
-    });
+      return card;
+    }
+    var exiAtual = 0;
+    while (exiAtual < treinoAtual.exercicios.length) {
+      var eAtual = treinoAtual.exercicios[exiAtual];
+      if (eAtual.grupo) {
+        var membros = [exiAtual];
+        var jx = exiAtual + 1;
+        while (jx < treinoAtual.exercicios.length && treinoAtual.exercicios[jx].grupo === eAtual.grupo) { membros.push(jx); jx++; }
+        if (membros.length > 1) {
+          var bloco = document.createElement("div");
+          bloco.className = "grupo-exec";
+          bloco.innerHTML = "<div class='grupo-exec-cab'><span class='selo-grupo'>🔗 " +
+            (membros.length >= 3 ? "Tri-série" : "Bi-série") +
+            "</span><span class='grupo-exec-dica'>Faz um exercício atrás do outro, sem descansar — o descanso vem só no fim do grupo.</span></div>";
+          membros.forEach(function (mi) { bloco.appendChild(cartaoExercicio(treinoAtual.exercicios[mi], mi)); });
+          cont.appendChild(bloco);
+        } else {
+          cont.appendChild(cartaoExercicio(eAtual, exiAtual));
+        }
+        exiAtual = jx;
+      } else {
+        cont.appendChild(cartaoExercicio(eAtual, exiAtual));
+        exiAtual++;
+      }
+    }
     cont.querySelectorAll("input[data-exi]").forEach(function (inp) {
       // "input" (a cada tecla) em vez de "change": a carga digitada nunca se perde,
       // mesmo se o aluno tocar em Concluir sem sair do campo.
@@ -1022,7 +1074,10 @@
           // para sites): prepara o som do alerta e já dispara o descanso
           // DESTE exercício.
           prepararAlerta();
-          iniciarTimer(treinoAtual.exercicios[exi].nome);
+          // v6.1: em bi/tri-série o descanso só começa quando a rodada do
+          // grupo fecha (talvezIniciarDescanso); fora de grupo, é o
+          // descanso DESTE exercício, como sempre.
+          talvezIniciarDescanso(exi, i);
           // v5.4: a carga deste exercício é enviada ao professor NA HORA em
           // que a série é confirmada — não espera o "Concluir treino". Era
           // aqui que a sincronia quebrava: carga digitada sem concluir (ou
@@ -1063,6 +1118,21 @@
     var seg = Math.max(0, Math.round((timerFim - Date.now()) / 1000));
     $("timer-tempo").textContent = Math.floor(seg / 60) + ":" + ("0" + (seg % 60)).slice(-2);
     return seg;
+  }
+  // v6.1: descanso em bi/tri-série — o cronômetro só dispara quando a
+  // rodada fecha: TODOS os exercícios do grupo com a série i feita (quem
+  // não tem a série i conta como fechado). Fora de grupo, é como sempre:
+  // marcou a série, começa o descanso deste exercício.
+  function talvezIniciarDescanso(exi, i) {
+    var e = treinoAtual.exercicios[exi];
+    if (!e.grupo) { iniciarTimer(e.nome); return; }
+    var idxs = [];
+    treinoAtual.exercicios.forEach(function (x, xi) { if (x.grupo === e.grupo) idxs.push(xi); });
+    var fechou = idxs.every(function (xi) {
+      var s = estado.series[xi] && estado.series[xi][i];
+      return !s || s.feita;
+    });
+    if (fechou) iniciarTimer(treinoAtual.exercicios[idxs[idxs.length - 1]].nome);
   }
   function iniciarTimer(nomeEx) {
     var ex = null;
@@ -1780,6 +1850,7 @@
     div.querySelector(".pt-ex-nome").value = entrada.nome;
     div.querySelector(".pt-ex-busca").value = entrada.nome;
     div.querySelector(".pt-ex-resultados").innerHTML = "";
+    atualizarCaixaCarga(div);
   }
   function renderResultadosSeletor(div) {
     var busca = div.querySelector(".pt-ex-busca");
@@ -1792,7 +1863,7 @@
       vazio.className = "pt-ex-vazio";
       var btn = document.createElement("button");
       btn.className = "btn-mini azul pt-ex-vazio-add";
-      btn.textContent = "Nenhum exercício encontrado — Acrescentar '" + busca.value.trim() + "'";
+      btn.textContent = "Nenhum exercício encontrado — Criar '" + busca.value.trim() + "' na biblioteca";
       btn.addEventListener("click", function () {
         abrirFormBiblioteca(null, { origem: "seletor", linha: div, texto: busca.value.trim() });
       });
@@ -1808,28 +1879,134 @@
       caixa.appendChild(b);
     });
   }
+  // ---------- Células do editor de treino (v6.1) ----------
+  // Cada exercício é uma CÉDULA (cartão) que o professor movimenta com
+  // ↑ ↓ — quem está agrupado (bi/tri-série) se move como UM bloco.
+  // Acrescentar exercício AO TREINO é só o botão de baixo da lista
+  // (btn-pt-add-ex); dentro da cédula, o único "acrescentar" é o JUNTO,
+  // que agrupa um exercício novo a este (bi-série/tri-série).
+  function blocoDaLinha(div) {
+    var p = div.parentElement;
+    return (p && p.classList.contains("pt-grupo")) ? p : div;
+  }
+  function filhosEx(bloco) {
+    var r = [];
+    for (var i = 0; i < bloco.children.length; i++) {
+      if (bloco.children[i].classList.contains("pt-ex")) r.push(bloco.children[i]);
+    }
+    return r;
+  }
+  function moverCelula(div, dir) {
+    var bloco = blocoDaLinha(div);
+    var cont = $("pt-exercicios");
+    if (dir < 0) {
+      var ant = bloco.previousElementSibling;
+      if (ant) cont.insertBefore(bloco, ant);
+    } else {
+      var prox = bloco.nextElementSibling;
+      if (prox) cont.insertBefore(prox, bloco);
+    }
+  }
+  function criarBlocoGrupo() {
+    var b = document.createElement("div");
+    b.className = "pt-grupo";
+    b.innerHTML =
+      "<div class='pt-grupo-cab'><span class='selo-grupo'></span>" +
+      "<button class='btn-mini pt-grupo-separar'>Separar exercícios</button></div>";
+    b.querySelector(".pt-grupo-separar").addEventListener("click", function () { separarGrupo(b); });
+    return b;
+  }
+  function atualizarGrupo(bloco) {
+    if (!bloco || !bloco.classList.contains("pt-grupo")) return;
+    var linhas = filhosEx(bloco);
+    bloco.querySelector(".selo-grupo").textContent = linhas.length >= 3 ? "🔗 Tri-série" : "🔗 Bi-série";
+    linhas.forEach(function (l) {
+      var j = l.querySelector(".pt-ex-junto");
+      if (j) j.style.display = linhas.length >= 3 ? "none" : "";
+    });
+  }
+  function separarGrupo(bloco) {
+    var cont = $("pt-exercicios");
+    filhosEx(bloco).forEach(function (l) { cont.insertBefore(l, bloco); });
+    bloco.remove();
+  }
+  function acrescentarJunto(div) {
+    var bloco = blocoDaLinha(div);
+    var nova = linhaExercicioPt(null);
+    if (bloco === div) {
+      var g = criarBlocoGrupo();
+      $("pt-exercicios").insertBefore(g, div);
+      g.appendChild(div);
+      g.appendChild(nova);
+      atualizarGrupo(g);
+    } else {
+      if (filhosEx(bloco).length >= 3) return;
+      bloco.appendChild(nova);
+      atualizarGrupo(bloco);
+    }
+    var b = nova.querySelector(".pt-ex-busca");
+    if (b) b.focus();
+  }
+  function removerLinhaPt(div) {
+    var bloco = blocoDaLinha(div);
+    if (bloco === div) { div.remove(); return; }
+    div.remove();
+    if (filhosEx(bloco).length <= 1) separarGrupo(bloco);
+    else atualizarGrupo(bloco);
+  }
+  // Caixinha de cargas da cédula: à esquerda, a ÚLTIMA CARGA DO ALUNO
+  // naquele exercício (vem das ultimasCargas sincronizadas); à direita,
+  // o campo da CARGA ALVO que o professor define para o aluno.
+  function atualizarCaixaCarga(div) {
+    var caixa = div.querySelector(".pt-carga-valor");
+    if (!caixa) return;
+    var nome = (div.querySelector(".pt-ex-busca").value || "").trim() || div.querySelector(".pt-ex-nome").value;
+    var a = ptAluno ? alunoPorNome(ptAluno) : null;
+    var achou = null;
+    if (a && nome) (a.ultimasCargas || []).forEach(function (c) {
+      if (norm(c.exercicio) === norm(nome)) achou = c;
+    });
+    caixa.innerHTML = achou
+      ? esc(achou.carga) + " kg<small>feita pelo aluno" + (achou.quando ? " em " + esc(achou.quando) : "") + "</small>"
+      : "—<small>aluno ainda não lançou carga aqui</small>";
+  }
   function linhaExercicioPt(ex) {
     var div = document.createElement("div");
     div.className = "pt-ex";
     div.innerHTML =
-      "<label>Exercício</label>" +
+      "<div class='pt-ex-cab'><label class='pt-ex-rotulo'>Exercício</label>" +
+      "<span class='pt-moveres'>" +
+      "<button class='btn-mini pt-ex-up' title='Subir este exercício'>↑</button>" +
+      "<button class='btn-mini pt-ex-down' title='Descer este exercício'>↓</button>" +
+      "</span></div>" +
       "<input type='hidden' class='pt-ex-nome' value='" + esc(ex ? ex.nome : "") + "'>" +
       "<input type='text' class='pt-ex-busca' placeholder='Buscar exercício…' value='" + esc(ex ? ex.nome : "") + "'>" +
       "<div class='pt-ex-resultados'></div>" +
-      "<button class='btn-mini pt-ex-add-bib' style='margin-top:8px;'>＋ Acrescentar exercício</button>" +
+      "<button class='btn-mini pt-ex-add-bib' style='margin-top:8px;'>＋ Criar na biblioteca</button>" +
       "<div class='grade'>" +
       "<div><label>Séries</label><input type='number' class='pt-ex-series' inputmode='numeric' value='" + esc(ex ? ex.series : 3) + "'></div>" +
       "<div><label>Reps</label><input type='text' class='pt-ex-reps' value='" + esc(ex ? ex.reps : "10-12") + "'></div>" +
       "<div><label>Descanso</label><input type='text' class='pt-ex-descanso' value='" + esc(ex ? ex.descanso : "60s") + "'></div>" +
       "</div>" +
-      "<button class='btn-mini pt-ex-rem'>Remover exercício</button>";
+      "<div class='pt-cargas'>" +
+      "<div><label>🏋️ Última carga do aluno</label><div class='pt-carga-valor'>—</div></div>" +
+      "<div><label>🎯 Carga alvo (professor)</label><input type='text' inputmode='decimal' class='pt-ex-cargaalvo' placeholder='kg' value='" + esc(ex ? (ex.cargaAlvo || "") : "") + "'></div>" +
+      "</div>" +
+      "<div class='linha-botoes'>" +
+      "<button class='btn-mini pt-ex-junto'>＋ Junto (bi-série)</button>" +
+      "<button class='btn-mini pt-ex-rem'>Remover exercício</button>" +
+      "</div>";
     var busca = div.querySelector(".pt-ex-busca");
-    busca.addEventListener("input", function () { renderResultadosSeletor(div); });
+    busca.addEventListener("input", function () { renderResultadosSeletor(div); atualizarCaixaCarga(div); });
     busca.addEventListener("focus", function () { renderResultadosSeletor(div); });
     div.querySelector(".pt-ex-add-bib").addEventListener("click", function () {
       abrirFormBiblioteca(null, { origem: "seletor", linha: div, texto: busca.value.trim() });
     });
-    div.querySelector(".pt-ex-rem").addEventListener("click", function () { div.remove(); });
+    div.querySelector(".pt-ex-up").addEventListener("click", function () { moverCelula(div, -1); });
+    div.querySelector(".pt-ex-down").addEventListener("click", function () { moverCelula(div, 1); });
+    div.querySelector(".pt-ex-junto").addEventListener("click", function () { acrescentarJunto(div); });
+    div.querySelector(".pt-ex-rem").addEventListener("click", function () { removerLinhaPt(div); });
+    atualizarCaixaCarga(div);
     return div;
   }
   function abrirEditorTreino(nomeAluno) {
@@ -1852,26 +2029,67 @@
     $("pt-dia").value = t ? (t.dia || "") : "";
     var cont = $("pt-exercicios");
     cont.innerHTML = "";
-    if (t && t.exercicios.length) t.exercicios.forEach(function (ex) { cont.appendChild(linhaExercicioPt(ex)); });
+    if (t && t.exercicios.length) {
+      // v6.1: exercícios seguidos com o mesmo "grupo" voltam como UM
+      // bloco bi/tri-série; os demais são cédulas soltas.
+      var i = 0;
+      while (i < t.exercicios.length) {
+        var ex = t.exercicios[i];
+        if (ex.grupo) {
+          var membros = [ex];
+          var j = i + 1;
+          while (j < t.exercicios.length && t.exercicios[j].grupo === ex.grupo) { membros.push(t.exercicios[j]); j++; }
+          if (membros.length > 1) {
+            var g = criarBlocoGrupo();
+            membros.forEach(function (m) { g.appendChild(linhaExercicioPt(m)); });
+            cont.appendChild(g);
+            atualizarGrupo(g);
+          } else {
+            cont.appendChild(linhaExercicioPt(ex));
+          }
+          i = j;
+        } else {
+          cont.appendChild(linhaExercicioPt(ex));
+          i++;
+        }
+      }
+    }
     else cont.appendChild(linhaExercicioPt(null));
   }
   function salvarTreinoProf() {
     var erro = $("erro-pt");
     var titulo = $("pt-titulo").value.trim().replace(/\s+/g, " ");
     var exercicios = [];
-    var linhas = $("pt-exercicios").querySelectorAll(".pt-ex");
-    for (var i = 0; i < linhas.length; i++) {
-      var nomeEx = (linhas[i].querySelector(".pt-ex-busca").value || "").trim() || linhas[i].querySelector(".pt-ex-nome").value;
+    // v6.1: lê as cédulas NA ORDEM VISUAL da lista (é essa a ordem que
+    // salva e que o aluno executa); cédulas dentro de um bloco .pt-grupo
+    // recebem o mesmo "grupo" (bi/tri-série) e cada uma leva a sua
+    // "cargaAlvo" quando o professor preencheu.
+    var numGrupo = 0;
+    function lerLinhaPt(linha, grupoId) {
+      var nomeEx = (linha.querySelector(".pt-ex-busca").value || "").trim() || linha.querySelector(".pt-ex-nome").value;
       var bib = exercicioDaBiblioteca(nomeEx);
-      exercicios.push({
+      var exObj = {
         nome: nomeEx,
-        series: parseInt(linhas[i].querySelector(".pt-ex-series").value, 10) || 3,
-        reps: linhas[i].querySelector(".pt-ex-reps").value.trim() || "10",
-        descanso: linhas[i].querySelector(".pt-ex-descanso").value.trim() || "60s",
+        series: parseInt(linha.querySelector(".pt-ex-series").value, 10) || 3,
+        reps: linha.querySelector(".pt-ex-reps").value.trim() || "10",
+        descanso: linha.querySelector(".pt-ex-descanso").value.trim() || "60s",
         obs: "",
         video: bib ? (bib.video || "") : ""
-      });
+      };
+      var alvo = linha.querySelector(".pt-ex-cargaalvo").value.trim();
+      if (alvo) exObj.cargaAlvo = alvo;
+      if (grupoId) exObj.grupo = grupoId;
+      exercicios.push(exObj);
     }
+    Array.prototype.forEach.call($("pt-exercicios").children, function (filho) {
+      if (filho.classList.contains("pt-grupo")) {
+        numGrupo++;
+        var gid = "g" + numGrupo;
+        filhosEx(filho).forEach(function (l) { lerLinhaPt(l, gid); });
+      } else if (filho.classList.contains("pt-ex")) {
+        lerLinhaPt(filho, null);
+      }
+    });
     if (!titulo) {
       erro.textContent = "Dá um nome para o treino (ex.: Treino A — Peito e tríceps).";
       erro.classList.remove("hidden");
