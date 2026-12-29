@@ -163,6 +163,22 @@
   .push-convite button { flex: 1; padding: 12px 8px; font-size: 15px; border-radius: 12px; font-weight: 700; }
   .push-convite .sim { background: #1e7bff; border: 2px solid #1e7bff; color: #fff; }
   .push-convite .nao { background: #141d31; border: 2px solid #22304d; color: #aab4c8; }
+  /* v5.9: aviso de treino completo (todas as séries feitas, falta concluir) */
+  .completo-aviso {
+    padding: 16px; border: 2px solid #35d07f; border-radius: 16px; margin-top: 14px;
+    background: #0d1424; text-align: center; animation: piscaAlerta .45s ease-in-out 6 alternate;
+  }
+  .completo-aviso p { color: #d9f7e7; font-size: 17px; font-weight: 700; line-height: 1.45; }
+  /* v5.9: aviso de treino pendente (ficou sem concluir) na página do aluno */
+  .pendente-aviso {
+    padding: 16px; border: 2px solid #35d07f; border-radius: 16px; margin-top: 14px;
+    background: #0d1424; text-align: center;
+  }
+  .pendente-aviso p { color: #d9f7e7; font-size: 16px; font-weight: 700; line-height: 1.45; }
+  .pendente-aviso .botoes { display: flex; gap: 10px; margin-top: 12px; }
+  .pendente-aviso button { flex: 1; padding: 13px 8px; font-size: 15px; border-radius: 12px; font-weight: 700; margin-top: 0; }
+  .pendente-aviso .sim { background: #1e7bff; border: 2px solid #1e7bff; color: #fff; }
+  .pendente-aviso .nao { background: #141d31; border: 2px solid #22304d; color: #aab4c8; }
   @keyframes piscaAlerta { from { background: #0d1424; } to { background: #14532d; } }
   /* Reps na visão do aluno: valor fixo do professor, sem edição */
   .serie .reps-fixa {
@@ -269,6 +285,13 @@
   <div id="tela-aluno" class="hidden">
     <h1 id="oi-aluno">Oi!</h1>
     <p class="sub" id="sub-aluno">Teu treino de hoje está aqui embaixo.</p>
+    <div class="pendente-aviso hidden" id="treino-pendente">
+      <p id="pendente-texto">Ficou um treino sem concluir.</p>
+      <div class="botoes">
+        <button class="sim" id="btn-pendente-concluir" type="button">Concluir agora ✅</button>
+        <button class="nao" id="btn-pendente-descartar" type="button">Descartar</button>
+      </div>
+    </div>
     <div id="treinos"></div>
     <div class="card instalar hidden" id="card-instalar-2">
       <div class="instalar-topo">
@@ -329,6 +352,9 @@
       </div>
     </div>
     <div id="exercicios"></div>
+    <div class="completo-aviso hidden" id="treino-completo">
+      <p>Treino completo! 🎉 Falta só tocar em <b>Concluir treino</b> aqui embaixo. 👇</p>
+    </div>
     <button class="btn-azul" id="btn-concluir">Concluir treino ✅</button>
     <p class="erro hidden" id="erro-treino"></p>
   </div>
@@ -400,7 +426,7 @@
     <p class="erro hidden" id="erro-pt"></p>
   </div>
 
-  <p class="versao">App de Treinos v5.8 · treino montado por Djonathan Fortes</p>
+  <p class="versao">App de Treinos v5.9 · treino montado por Djonathan Fortes</p>
 </div>
 
 <script src="dados.js"></script>
@@ -669,11 +695,19 @@
       headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: corpo
     }).then(function () { return true; }).catch(function () { return false; });
   }
+  var filaEnviando = false;
   function processarFila() {
+    // v5.9: trava de reentrada. Sem ela, um enfileirar() durante um envio
+    // em andamento chamava processarFila de novo e o MESMO registro saía
+    // duas vezes (a sincronização deduplicava pelo registro:<id>, mas o
+    // formulário recebia cópias à toa — visível nos eventos de início/fim).
+    if (filaEnviando) return;
     var f = fila();
     if (!f.length) return;
+    filaEnviando = true;
     var r = f[0];
     enviarUm(r).then(function (ok) {
+      filaEnviando = false;
       if (ok) { var f2 = fila().filter(function (x) { return x.id !== r.id; }); salvarFila(f2); processarFila(); }
     });
   }
@@ -829,6 +863,9 @@
       }
     } catch (e) {}
     mostrar("tela-aluno");
+    // v5.9: ficou um treino sem concluir neste aparelho? Avisa aqui, com
+    // "Concluir agora" / "Descartar".
+    try { atualizarAvisoPendente(); } catch (e) {}
     // v5.3: com o token já garantido no endereço, remonta os cartões de
     // instalação — o botão "Abrir no Safari" e o link copiável saem com o
     // endereço DESTE aluno, mesmo quando ele entrou pelo nome.
@@ -860,7 +897,7 @@
       retomou = estado.series.some(function (arr) { return arr.some(function (s) { return s.feita; }); });
     } else {
       var ult = ultimasCargas();
-      estado = { treinoIdx: idx, inicio: Date.now(), series: [] };
+      estado = { treinoIdx: idx, inicio: Date.now(), sessao: gerarSessao(), series: [] };
       treinoAtual.exercicios.forEach(function (e) {
         var arr = [];
         for (var s = 0; s < e.series; s++) {
@@ -879,6 +916,11 @@
     renderTreino();
     $("retomado").classList.toggle("hidden", !retomou);
     mostrar("tela-treino");
+    // v5.9: a execução começou -> registra o INÍCIO do treino para o
+    // painel do professor (uma vez por sessão; retomada não duplica).
+    registrarInicioSePreciso();
+    // Retomada com tudo já marcado: o lembrete de concluir aparece já.
+    verificarTreinoCompleto();
     // v5.7: entrou na execução -> pede a tela acesa (Wake Lock) para o
     // celular não apagar no meio do treino/descanso.
     pedirWakeLock();
@@ -966,6 +1008,9 @@
     var pct = total ? Math.round(feitas / total * 100) : 0;
     $("barra").style.width = pct + "%";
     $("progresso-texto").textContent = pct + "% concluído · " + feitas + " de " + total + " séries";
+    // v5.9: marcou a última série (ou desmarcou) -> liga/desliga o
+    // lembrete "Treino completo! Falta só Concluir".
+    verificarTreinoCompleto();
   }
   // ---------- Cronômetro de descanso + alerta ----------
   var timerFim = 0, audioCtx = null;
@@ -1180,6 +1225,126 @@
     lsSet(chaveCargas(), JSON.stringify(ult));
   }
 
+  // ---------- Início e fim do treino (v5.9) ----------
+  // O professor vê no painel quando o aluno COMEÇOU e quando CONCLUIU o
+  // treino. Os dois eventos viajam pelo MESMO canal das cargas (Google
+  // Forms): tipo=cadastro (o formulário só aceita 'carga'/'cadastro') e
+  // observações com o marcador "treino-evento; acao: inicio|fim;". A
+  // sincronização junta os eventos no campo ultimoTreino de cada aluno
+  // dos dados publicados e o painel mostra "▶️ Começou ..." / "✅ Concluiu
+  // ..." / "🟢 Treinando agora". Documentado em app-form.json
+  // (treinoEventoV59). Sem passo extra para o aluno: o início sai sozinho
+  // ao abrir a execução e o fim ao tocar em "Concluir treino".
+  function gerarSessao() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+  function registrarEventoTreino(acao) {
+    if (!alunoAtual || !treinoAtual || !estado) return;
+    enfileirar({
+      nome: alunoAtual.nome, tipo: "cadastro", exercicio: treinoAtual.titulo, carga: "", repeticoes: "",
+      observacoes: "treino-evento; acao: " + acao + "; treino: " + treinoAtual.titulo +
+        "; sessao: " + (estado.sessao || "") + "; hora: " + new Date().toISOString() + ";"
+    });
+  }
+  // Um início por SESSÃO de treino: a sessão nasce com o estado de
+  // execução e fica guardada nele; sair e voltar para a mesma execução
+  // (estado retomado) NÃO registra outro início.
+  function registrarInicioSePreciso() {
+    if (!estado || estado.inicioEnviado) return;
+    if (!estado.sessao) estado.sessao = gerarSessao();
+    registrarEventoTreino("inicio");
+    estado.inicioEnviado = true;
+    salvarExec();
+  }
+
+  // ---------- Lembrete: marcou tudo e esqueceu de concluir (v5.9) ----------
+  // Ao marcar a ÚLTIMA série, um aviso bem visível aparece na tela de
+  // execução ("Treino completo! 🎉 Falta só tocar em Concluir treino") e o
+  // MESMO alerta do fim de descanso toca (Android: vibração + som; iPhone:
+  // som + tela). Sem concluir, o aviso sonoro/visual repete a cada 1 min,
+  // no máximo COMPLETO_MAX_REPETICOES vezes — nunca spam infinito. Para ao
+  // concluir, ao sair da execução ou se o aluno desmarcar alguma série.
+  var completoAtivo = false, completoInt = null, completoRepeticoes = 0;
+  var COMPLETO_MAX_REPETICOES = 5, COMPLETO_INTERVALO_MS = 60000;
+  function todasSeriesFeitas() {
+    if (!estado || !estado.series) return false;
+    var total = 0, feitas = 0;
+    estado.series.forEach(function (arr) {
+      arr.forEach(function (s) { total++; if (s.feita) feitas++; });
+    });
+    return total > 0 && feitas === total;
+  }
+  function pararRepeticaoCompleto() {
+    if (completoInt) { clearInterval(completoInt); completoInt = null; }
+  }
+  function pararAvisoCompleto() {
+    completoAtivo = false;
+    pararRepeticaoCompleto();
+    var box = $("treino-completo");
+    if (box) box.classList.add("hidden");
+  }
+  function dispararAvisoCompleto() {
+    completoAtivo = true;
+    completoRepeticoes = 0;
+    var box = $("treino-completo");
+    if (box) box.classList.remove("hidden");
+    try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+    prepararAlerta();
+    soarAlerta();
+    pararRepeticaoCompleto();
+    completoInt = setInterval(function () {
+      if (!completoAtivo || !emExecucao()) { pararRepeticaoCompleto(); return; }
+      completoRepeticoes++;
+      if (completoRepeticoes > COMPLETO_MAX_REPETICOES) { pararRepeticaoCompleto(); return; }
+      var b = $("treino-completo");
+      if (b) b.classList.remove("hidden");
+      soarAlerta();
+    }, COMPLETO_INTERVALO_MS);
+  }
+  function verificarTreinoCompleto() {
+    if (!emExecucao()) return;
+    if (todasSeriesFeitas()) { if (!completoAtivo) dispararAvisoCompleto(); }
+    else if (completoAtivo) pararAvisoCompleto();
+  }
+
+  // ---------- Treino pendente ao reabrir o app (v5.9) ----------
+  // Fechou o app sem concluir? O estado de execução fica salvo no
+  // aparelho; ao entrar de novo, a página do aluno avisa que ficou um
+  // treino sem conclusão e oferece "Concluir agora" (gera o evento de fim
+  // com a hora DESTA conclusão, pelo fluxo normal do Concluir) ou
+  // "Descartar" (limpa o estado pendente, sem gerar evento de fim).
+  function execSalvoDe(a) {
+    try { return JSON.parse(lsGet("apptreinos_exec_" + norm(a.nome)) || "null"); } catch (e) { return null; }
+  }
+  function atualizarAvisoPendente() {
+    var box = $("treino-pendente");
+    if (!box || !alunoAtual) return;
+    var salvo = execSalvoDe(alunoAtual);
+    var tem = !!(salvo && salvo.series && alunoAtual.treinos[salvo.treinoIdx] &&
+      salvo.series.some(function (arr) { return arr.some(function (s) { return s.feita; }); }));
+    box.classList.toggle("hidden", !tem);
+    if (tem) {
+      $("pendente-texto").textContent = "Ficou um treino sem concluir: “" + alunoAtual.treinos[salvo.treinoIdx].titulo +
+        "”. Se tu já terminou, toca em Concluir agora para o professor receber. Se foi engano, toca em Descartar.";
+    }
+  }
+  function concluirPendente() {
+    var salvo = alunoAtual ? execSalvoDe(alunoAtual) : null;
+    if (!salvo || !alunoAtual.treinos[salvo.treinoIdx]) { atualizarAvisoPendente(); return; }
+    treinoIdx = salvo.treinoIdx;
+    treinoAtual = alunoAtual.treinos[salvo.treinoIdx];
+    estado = salvo;
+    // Mesma regra da execução: as reps exibidas/registradas são as do professor.
+    treinoAtual.exercicios.forEach(function (e, exi) {
+      (estado.series[exi] || []).forEach(function (s) { s.reps = e.reps; });
+    });
+    concluirTreino();
+  }
+  function descartarPendente() {
+    if (alunoAtual) lsDel("apptreinos_exec_" + norm(alunoAtual.nome));
+    atualizarAvisoPendente();
+  }
+
   function concluirTreino() {
     var feitasTotal = 0, resumo = [];
     treinoAtual.exercicios.forEach(function (e, exi) {
@@ -1200,6 +1365,10 @@
       return;
     }
     $("erro-treino").classList.add("hidden");
+    // v5.9: registra o FIM do treino para o painel do professor (mesmo
+    // canal das cargas) e desliga o lembrete de treino completo.
+    registrarEventoTreino("fim");
+    pararAvisoCompleto();
     lsDel(chaveExec());
     pararTimer();
     // v5.7: saiu da execução -> para o alerta (se estava tocando) e
@@ -1271,6 +1440,26 @@
         " às " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
     } catch (e) { return ""; }
   }
+  // v5.9: último treino do aluno (início/fim sincronizados dos eventos
+  // treino-evento do formulário). "Hoje" usa a data local do aparelho do
+  // professor; o frescor é o do "sincronizado às" — não é tempo real.
+  function fmtQuandoTreino(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    var hm = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    var diaIso = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+    return diaIso === hojeISO() ? "hoje às " + hm : "em " + formatarDataBR(diaIso) + " às " + hm;
+  }
+  function textoUltimoTreino(a) {
+    var ut = a.ultimoTreino;
+    if (!ut || (!ut.inicio && !ut.fim)) return "";
+    if (ut.inicio && !ut.fim) return "🟢 Treinando agora — começou " + fmtQuandoTreino(ut.inicio);
+    var partes = [];
+    if (ut.inicio) partes.push("▶️ Começou " + fmtQuandoTreino(ut.inicio));
+    if (ut.fim) partes.push("✅ Concluiu " + fmtQuandoTreino(ut.fim));
+    return partes.join("<br>");
+  }
   function textoSync() {
     var el = $("prof-sync");
     if (!el) return;
@@ -1315,7 +1504,8 @@
       var det = a.treinos.length ? a.treinos.map(function (t) { return esc(t.titulo) + " (" + esc(t.dia || "sem dia") + ", " + t.exercicios.length + " exercícios)"; }).join("; ") : "sem treino publicado";
       var cargas = (a.ultimasCargas || []).map(function (c) { return esc(c.exercicio) + ": " + esc(c.carga) + " kg"; }).join("; ");
       var whats = a.whatsapp ? "WhatsApp: " + esc(formatarTelefone(a.whatsapp)) : "WhatsApp: não cadastrado";
-      html += "<div class='aluno-linha'><strong>" + esc(a.nome) + "</strong><div class='det'>" + whats + "<br>" + det + (cargas ? "<br>Últimas cargas: " + cargas : "") + "<br>" + textoAcesso(a) + "</div>" +
+      var utTxt = textoUltimoTreino(a);
+      html += "<div class='aluno-linha'><strong>" + esc(a.nome) + "</strong><div class='det'>" + whats + "<br>" + det + (cargas ? "<br>Últimas cargas: " + cargas : "") + (utTxt ? "<br>" + utTxt : "") + "<br>" + textoAcesso(a) + "</div>" +
         "<div class='linha-botoes'>" +
         "<button class='btn-mini azul' data-acao='treino' data-nome='" + esc(a.nome) + "'>✏️ Montar/editar treino</button>" +
         "<button class='btn-mini' data-acao='convidar' data-nome='" + esc(a.nome) + "'>📲 Convidar no WhatsApp</button>" +
@@ -1875,7 +2065,9 @@
     $("nome").value = ""; $("sugestoes").innerHTML = "";
     mostrar("tela-nome");
   });
-  $("btn-voltar").addEventListener("click", function () { pararTimer(); reconhecerAlerta(false); liberarWakeLock(); abrirAluno(); });
+  $("btn-voltar").addEventListener("click", function () { pararTimer(); reconhecerAlerta(false); pararAvisoCompleto(); liberarWakeLock(); abrirAluno(); });
+  $("btn-pendente-concluir").addEventListener("click", concluirPendente);
+  $("btn-pendente-descartar").addEventListener("click", descartarPendente);
   $("btn-concluir").addEventListener("click", concluirTreino);
   $("btn-fim-voltar").addEventListener("click", abrirAluno);
   // Entrar como professor: direto para o painel, SEM pedir nome — e este
