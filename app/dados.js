@@ -54,8 +54,8 @@ window.APP_DADOS = {
    "ultimasCargas": [
     {
      "exercicio": "Supino reto com barra",
-     "carga": "60",
-     "repeticoes": "10",
+     "carga": "9088",
+     "repeticoes": "8-10",
      "quando": "2026-12-29"
     }
    ]
@@ -555,5 +555,6 @@ window.APP_DADOS = {
    "grupo": "Cardio",
    "video": ""
   }
- ]
+ ],
+ "sincronizadoEm": "2026-12-29T15:43:37-03:00"
 };

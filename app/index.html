@@ -313,6 +313,8 @@
     <h2>Área do professor</h2>
     <p class="meta" style="color:#aab4c8;font-size:14px;">Teus alunos, os treinos deles e as últimas cargas. Aluno novo e treino montado aqui aparecem na hora neste aparelho e são enviados para sincronizar: entram no app de todo mundo quando os dados são republicados.</p>
     <p class="meta hidden" id="prof-ok" style="color:#4da3ff;font-size:15px;margin-top:10px;"></p>
+    <p class="meta" id="prof-sync" style="color:#7c8aa5;font-size:13px;margin-top:8px;"></p>
+    <button class="btn-escuro" id="btn-prof-atualizar" style="width:auto;padding:8px 14px;font-size:14px;">↻ Atualizar cargas agora</button>
     <div class="card">
       <h3>Adicionar aluno</h3>
       <label for="prof-novo-nome">Nome completo do aluno</label>
@@ -357,7 +359,7 @@
     <p class="erro hidden" id="erro-pt"></p>
   </div>
 
-  <p class="versao">App de Treinos v5.3 · treino montado por Djonathan Fortes</p>
+  <p class="versao">App de Treinos v5.4 · treino montado por Djonathan Fortes</p>
 </div>
 
 <script src="dados.js"></script>
@@ -497,10 +499,13 @@
     return d.toString();
   }
   function enviarUm(r) {
+    // v5.4: envio ÚNICO por registro. Antes cada registro era enviado até 6
+    // vezes (sendBeacon + fetch + reenvios cegos de 3s/10s), o que inundava
+    // o formulário de cópias. Agora: um fetch só; se falhar, o registro FICA
+    // na fila e é tentado de novo quando a internet voltar, quando o app
+    // voltar para a frente ou na próxima abertura (processarFila é chamado
+    // nesses três momentos) — nada se perde e nada se duplica.
     var corpo = montarCorpo(r);
-    try {
-      if (navigator.sendBeacon) navigator.sendBeacon(FORM, new Blob([corpo], { type: "application/x-www-form-urlencoded;charset=UTF-8" }));
-    } catch (e) {}
     return fetch(FORM, {
       method: "POST", mode: "no-cors", keepalive: true, cache: "no-store",
       headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: corpo
@@ -513,9 +518,6 @@
     enviarUm(r).then(function (ok) {
       if (ok) { var f2 = fila().filter(function (x) { return x.id !== r.id; }); salvarFila(f2); processarFila(); }
     });
-    // Reenvios de segurança da mesma leva (duplicidade é ignorada na sincronização pelo registro:<id>)
-    setTimeout(function () { enviarUm(r); }, 3000);
-    setTimeout(function () { enviarUm(r); }, 10000);
   }
   function enfileirar(r) {
     r.id = r.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
@@ -714,6 +716,14 @@
         var exi = parseInt(inp.getAttribute("data-exi"), 10), i = parseInt(inp.getAttribute("data-i"), 10);
         estado.series[exi][i][inp.getAttribute("data-campo")] = inp.value.trim();
         salvarExec();
+        // v5.4: se este exercício já tem série marcada como feita, a carga
+        // corrigida/digitada depois também é enviada sozinha (com uma pausa
+        // de 3s após a última tecla) — o professor recebe a correção sem o
+        // aluno precisar fazer nada a mais.
+        if (estado.series[exi].some(function (s) { return s.feita; })) {
+          clearTimeout(debounceCarga[exi]);
+          debounceCarga[exi] = setTimeout(function () { enviarCargaExercicio(exi); }, 3000);
+        }
       });
     });
     cont.querySelectorAll("button.feita").forEach(function (b) {
@@ -732,6 +742,11 @@
           // prepara o som do alerta e já dispara o descanso DESTE exercício.
           prepararAlerta();
           iniciarTimer(treinoAtual.exercicios[exi].nome);
+          // v5.4: a carga deste exercício é enviada ao professor NA HORA em
+          // que a série é confirmada — não espera o "Concluir treino". Era
+          // aqui que a sincronia quebrava: carga digitada sem concluir (ou
+          // exercício sem série marcada) nunca saía do aparelho do aluno.
+          enviarCargaExercicio(exi);
         }
         // Desmarcar a série NÃO mexe no cronômetro: o descanso é definido
         // pelo professor e a contagem só termina sozinha, ao zerar (aí
@@ -834,26 +849,48 @@
     } catch (e) {}
   }
 
+  // v5.4: retrato das cargas de UM exercício (só entra o que tem série
+  // marcada como feita) — é a mesma montagem que o Concluir sempre fez,
+  // agora reutilizada para enviar na hora da confirmação de cada série.
+  function registroCargaExercicio(exi) {
+    var e = treinoAtual.exercicios[exi];
+    var series = estado.series[exi];
+    var feitas = series.filter(function (s) { return s.feita; });
+    if (!feitas.length) return null;
+    var maior = feitas.reduce(function (m, s) { return Math.max(m, parseFloat(String(s.carga).replace(",", ".")) || 0); }, 0);
+    var repsTop = "";
+    feitas.forEach(function (s) { if ((parseFloat(String(s.carga).replace(",", ".")) || 0) === maior) repsTop = s.reps; });
+    var det = series.map(function (s, i) { return (i + 1) + ": " + (s.carga || "0") + "kg x " + (s.reps || "-") + (s.feita ? " ✓" : " (não feita)"); }).join(", ");
+    return {
+      feitas: feitas.length, maior: maior,
+      rec: {
+        nome: alunoAtual.nome, tipo: "carga", exercicio: e.nome,
+        carga: maior ? String(maior).replace(".", ",") : "", repeticoes: repsTop || "",
+        observacoes: "treino: " + treinoAtual.titulo + "; séries: " + det + ";"
+      }
+    };
+  }
+  var debounceCarga = {};
+  function enviarCargaExercicio(exi) {
+    var r = registroCargaExercicio(exi);
+    if (!r) return;
+    enfileirar(r.rec);
+    var ult = ultimasCargas();
+    ult[treinoAtual.exercicios[exi].nome] = { carga: r.rec.carga, reps: r.rec.repeticoes, quando: new Date().toISOString() };
+    lsSet(chaveCargas(), JSON.stringify(ult));
+  }
+
   function concluirTreino() {
     var feitasTotal = 0, resumo = [];
     treinoAtual.exercicios.forEach(function (e, exi) {
-      var series = estado.series[exi];
-      var feitas = series.filter(function (s) { return s.feita; });
-      feitasTotal += feitas.length;
-      if (feitas.length) {
-        var maior = feitas.reduce(function (m, s) { return Math.max(m, parseFloat(String(s.carga).replace(",", ".")) || 0); }, 0);
-        var repsTop = "";
-        feitas.forEach(function (s) { if ((parseFloat(String(s.carga).replace(",", ".")) || 0) === maior) repsTop = s.reps; });
-        var det = series.map(function (s, i) { return (i + 1) + ": " + (s.carga || "0") + "kg x " + (s.reps || "-") + (s.feita ? " ✓" : " (não feita)"); }).join(", ");
-        enfileirar({
-          nome: alunoAtual.nome, tipo: "carga", exercicio: e.nome,
-          carga: maior ? String(maior).replace(".", ",") : "", repeticoes: repsTop || "",
-          observacoes: "treino: " + treinoAtual.titulo + "; séries: " + det + ";"
-        });
-        var ult = ultimasCargas();
-        ult[e.nome] = { carga: maior ? String(maior).replace(".", ",") : "", reps: repsTop || "", quando: new Date().toISOString() };
-        lsSet(chaveCargas(), JSON.stringify(ult));
-        resumo.push(esc(e.nome) + " — " + feitas.length + " séries" + (maior ? ", até " + esc(String(maior).replace(".", ",")) + " kg" : ""));
+      var r = registroCargaExercicio(exi);
+      if (r) {
+        feitasTotal += r.feitas;
+        // Envio final do retrato completo do exercício (os envios parciais
+        // da v5.4 já foram saindo a cada série confirmada; na sincronização
+        // vale sempre o registro mais recente de cada exercício).
+        enviarCargaExercicio(exi);
+        resumo.push(esc(e.nome) + " — " + r.feitas + " séries" + (r.maior ? ", até " + esc(String(r.maior).replace(".", ",")) + " kg" : ""));
       }
     });
     if (!feitasTotal) {
@@ -919,8 +956,52 @@
     });
     if (mudou) salvarOverlayProf(o);
   }
+  // v5.4: o painel mostra quando as cargas foram sincronizadas pela última
+  // vez e busca os dados publicados de novo sozinho (a cada minuto com o
+  // painel aberto, ao voltar para o app e no botão "Atualizar cargas
+  // agora") — sem o professor precisar fechar e abrir o app.
+  function formatarDataHora(iso) {
+    try {
+      var d = new Date(iso);
+      return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) +
+        " às " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    } catch (e) { return ""; }
+  }
+  function textoSync() {
+    var el = $("prof-sync");
+    if (!el) return;
+    el.textContent = DADOS.sincronizadoEm
+      ? "Cargas sincronizadas por último em " + formatarDataHora(DADOS.sincronizadoEm) + ". Este painel confere de novo sozinho a cada minuto."
+      : "As cargas dos alunos são sincronizadas automaticamente ao longo do dia.";
+  }
+  function atualizarDadosProf() {
+    return fetch("dados.js?ts=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.text(); })
+      .then(function (txt) {
+        var i = txt.indexOf("window.APP_DADOS");
+        if (i === -1) return false;
+        var ini = txt.indexOf("{", i), fim = txt.lastIndexOf("}");
+        if (ini === -1 || fim <= ini) return false;
+        var novos = JSON.parse(txt.slice(ini, fim + 1));
+        if (!novos || !novos.alunos) return false;
+        var mudou = (novos.sincronizadoEm || "") !== (DADOS.sincronizadoEm || "");
+        DADOS = novos;
+        aplicarOverlayProf();
+        if (!$("tela-prof").classList.contains("hidden")) abrirProf();
+        return mudou;
+      })
+      .catch(function () { return false; });
+  }
+  setInterval(function () {
+    if (!$("tela-prof").classList.contains("hidden")) atualizarDadosProf();
+  }, 60000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && !$("tela-prof").classList.contains("hidden")) atualizarDadosProf();
+  });
+
   function abrirProf() {
     garantirTokensProf();
+    textoSync();
     var ok = $("prof-ok");
     if (profMsg) { ok.textContent = profMsg; ok.classList.remove("hidden"); profMsg = ""; }
     else ok.classList.add("hidden");
@@ -1465,6 +1546,11 @@
     mostrar("tela-nome");
   });
   $("btn-prof-add-aluno").addEventListener("click", adicionarAlunoProf);
+  $("btn-prof-atualizar").addEventListener("click", function () {
+    var el = $("prof-sync");
+    if (el) el.textContent = "Atualizando…";
+    atualizarDadosProf().then(function () { textoSync(); });
+  });
   $("btn-prof-copiar").addEventListener("click", function () {
     function ok() { $("ok-prof-copiar").classList.remove("hidden"); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(APP_URL).then(ok, ok);
