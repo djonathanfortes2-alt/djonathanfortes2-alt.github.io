@@ -121,6 +121,35 @@
   .aluno-linha .det { color: #aab4c8; font-size: 13px; }
   .passos { text-align: left; line-height: 1.65; font-size: 15px; color: #dbe4f5; margin-top: 10px; }
   .passos b { color: #4da3ff; }
+  /* Cartão de instalação (v5): visual de app, guia visual animado e seta-guia */
+  .card.instalar {
+    border-color: #1e7bff;
+    background: linear-gradient(180deg, rgba(30,123,255,.16), rgba(13,20,36,0) 58%), #0d1424;
+    box-shadow: 0 10px 28px rgba(30,123,255,.22);
+  }
+  .instalar-topo { display: flex; gap: 14px; align-items: flex-start; }
+  .instalar-icone { width: 56px; height: 56px; border-radius: 14px; flex: none; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  .instalar-cab h3 { margin: 2px 0 4px; font-size: 20px; }
+  .guia { margin-top: 16px; border-top: 1px solid #1a2742; padding-top: 14px; text-align: left; }
+  .guia-titulo { font-weight: 800; font-size: 16px; margin-bottom: 6px; }
+  .passo { display: flex; gap: 12px; align-items: center; padding: 8px 0; opacity: 0; transform: translateY(8px); animation: passoEntra .45s ease forwards; }
+  @keyframes passoEntra { to { opacity: 1; transform: none; } }
+  .passo-n { width: 30px; height: 30px; flex: none; border-radius: 50%; background: #1e7bff; color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .passo-ic { width: 44px; height: 44px; flex: none; border-radius: 12px; background: #141d31; border: 2px solid #22304d; display: flex; align-items: center; justify-content: center; color: #4da3ff; }
+  .passo-ic svg { width: 24px; height: 24px; display: block; }
+  .passo-ic .pontos { font-size: 19px; font-weight: 800; color: #4da3ff; line-height: 1; letter-spacing: 1px; }
+  .passo-txt { font-size: 15px; line-height: 1.45; color: #dbe4f5; }
+  .passo-txt b { color: #4da3ff; }
+  .seta-flutuante {
+    position: fixed; z-index: 60; width: 54px; height: 54px; border-radius: 50%;
+    background: #1e7bff; color: #fff; font-size: 27px; font-weight: 800; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 24px rgba(30,123,255,.55); pointer-events: none;
+  }
+  .seta-flutuante.topo { top: calc(10px + env(safe-area-inset-top)); right: 12px; animation: setaSobe .8s ease-in-out infinite alternate; }
+  .seta-flutuante.baixo { bottom: calc(16px + env(safe-area-inset-bottom)); left: 50%; margin-left: -27px; animation: setaDesce .8s ease-in-out infinite alternate; }
+  @keyframes setaSobe { from { transform: translateY(7px); } to { transform: translateY(-3px); } }
+  @keyframes setaDesce { from { transform: translateY(-3px); } to { transform: translateY(7px); } }
   select {
     width: 100%; padding: 15px; font-size: 17px; border-radius: 14px;
     border: 2px solid #22304d; background: #0d1424; color: #fff; outline: none;
@@ -154,10 +183,16 @@
     <div class="sugestoes" id="sugestoes"></div>
     <button class="btn-azul" id="btn-entrar">Entrar</button>
     <p class="erro hidden" id="erro-nome"></p>
-    <div class="card" id="card-instalar">
-      <h3>📲 Baixar o app</h3>
-      <p class="meta" id="instalar-texto">Instala o app na tela inicial para abrir teu treino com um toque, igual a um aplicativo.</p>
+    <div class="card instalar" id="card-instalar">
+      <div class="instalar-topo">
+        <img class="instalar-icone" src="icon-192.png" alt="">
+        <div class="instalar-cab">
+          <h3>Baixar o app</h3>
+          <p class="meta" id="instalar-texto">Instala o app na tela inicial para abrir teu treino com um toque, igual a um aplicativo.</p>
+        </div>
+      </div>
       <button class="btn-azul" id="btn-instalar">Baixar app</button>
+      <div class="guia hidden" id="guia-instalar"></div>
     </div>
     <div class="centro"><button class="discreto" id="btn-professor">Área do professor</button></div>
   </div>
@@ -167,10 +202,16 @@
     <h1 id="oi-aluno">Oi!</h1>
     <p class="sub" id="sub-aluno">Teu treino de hoje está aqui embaixo.</p>
     <div id="treinos"></div>
-    <div class="card hidden" id="card-instalar-2">
-      <h3>📲 Baixar o app</h3>
-      <p class="meta" id="instalar-texto-2">Instala o app na tela inicial para abrir teu treino com um toque, igual a um aplicativo.</p>
+    <div class="card instalar hidden" id="card-instalar-2">
+      <div class="instalar-topo">
+        <img class="instalar-icone" src="icon-192.png" alt="">
+        <div class="instalar-cab">
+          <h3>Baixar o app</h3>
+          <p class="meta" id="instalar-texto-2">Instala o app na tela inicial para abrir teu treino com um toque, igual a um aplicativo.</p>
+        </div>
+      </div>
       <button class="btn-azul" id="btn-instalar-2">Baixar app</button>
+      <div class="guia hidden" id="guia-instalar-2"></div>
     </div>
     <div class="card">
       <h3>Meus dados</h3>
@@ -268,7 +309,7 @@
     <p class="erro hidden" id="erro-pt"></p>
   </div>
 
-  <p class="versao">App de Treinos v4 · treino montado por Djonathan Fortes</p>
+  <p class="versao">App de Treinos v5 · treino montado por Djonathan Fortes</p>
 </div>
 
 <script src="dados.js"></script>
@@ -490,6 +531,17 @@
   }
   function abrirAluno() {
     var a = alunoAtual;
+    // Garante o token do aluno no endereço da página: se ele entrou pelo nome
+    // dentro do WhatsApp, o "Abrir no Safari/Chrome" e o ícone instalado
+    // carregam o endereço COM o token — a identidade viaja junto, sem digitar.
+    try {
+      var tokUrl = lsGet("apptreinos_aluno_token");
+      if (tokUrl && !new URLSearchParams(location.search).get("aluno")) {
+        var uNova = new URL(location.href);
+        uNova.searchParams.set("aluno", tokUrl);
+        history.replaceState(null, "", uNova.href);
+      }
+    } catch (e) {}
     $("oi-aluno").textContent = "Oi, " + a.nome.split(/\s+/)[0] + "!";
     var cont = $("treinos");
     cont.innerHTML = "";
@@ -929,14 +981,24 @@
   // ---------- Instalação (PWA) ----------
   var promptInstalar = null;
   window.addEventListener("beforeinstallprompt", function (ev) {
-    ev.preventDefault(); promptInstalar = ev;
+    ev.preventDefault(); promptInstalar = ev; prepararCartoesInstalar();
   });
+  // Service worker: é ele que torna o app instalável de verdade no Android
+  // (sem ele, o Chrome não oferece a instalação pelo botão) e guarda uma
+  // cópia do app para abrir mesmo sem internet. Rede primeiro: versão e
+  // dados novos entram sozinhos, sem ninguém precisar reinstalar.
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
   function jaInstalado() {
     return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   }
   function esconderInstalar() {
     $("card-instalar").classList.add("hidden");
     $("card-instalar-2").classList.add("hidden");
+    esconderSetaGuia();
   }
   if (jaInstalado()) {
     esconderInstalar();
@@ -961,39 +1023,180 @@
   function ehWebview() {
     // Navegador embutido (WhatsApp, Instagram, Facebook etc.): não instala app.
     // No iOS, a webview genérica se reconhece pela falta de "Version/"/"Safari".
+    // No Android, a webview se reconhece pelo "; wv)" no agente.
     var ua = navigator.userAgent;
     if (/whatsapp|instagram|fbav|fban|fb_iab|messenger|snapchat|tiktok/i.test(ua)) return true;
+    if (/android/i.test(ua) && /;\s*wv\)/i.test(ua)) return true;
     if (ehIOS() && !/version\//i.test(ua) && !/safari/i.test(ua) && !/crios|fxios|edgios|opios/i.test(ua)) return true;
     return false;
   }
-  function aoClicarInstalar(elTexto) {
-    if (promptInstalar) {
-      // Android/Chrome: prompt nativo de instalação
+  function contextoInstalar() {
+    // Onde a pessoa está agora decide o que o botão "Baixar app" faz:
+    // prompt nativo, salto pro Chrome (Android no WhatsApp) ou guia visual.
+    if (promptInstalar) return "prompt";
+    if (ehWebview()) return ehIOS() ? "ios-webview" : "android-webview";
+    if (ehIOS()) return ehSafariIOS() ? "ios-safari" : "ios-outro";
+    return "navegador";
+  }
+  var TEXTO_INSTALAR = {
+    "prompt": "Instala na tela inicial com <b>1 toque</b>: toca no botão e confirma em <b>“Instalar”</b>.",
+    "android-webview": "Tu abriu o link pelo WhatsApp. Toca em <b>Baixar app</b>: o app <b>abre no Chrome e instala de lá</b> — sem copiar link e sem trocar de aplicativo na mão.",
+    "ios-webview": "Tu abriu o link pelo WhatsApp. No iPhone, instalar é pelo <b>Safari</b>: toca no botão que eu te mostro o toque exato. É rapidinho.",
+    "ios-safari": "Instala na tela inicial para abrir teu treino com um toque, igual a um aplicativo. Toca no botão e segue os <b>3 toques</b>.",
+    "ios-outro": "No iPhone, a instalação é pelo <b>Safari</b>. Toca no botão que eu te mostro como abrir esta página lá.",
+    "navegador": "Instala o app na tela inicial para abrir teu treino com um toque, igual a um aplicativo."
+  };
+  function prepararCartoesInstalar() {
+    if (jaInstalado()) { esconderInstalar(); return; }
+    var ctx = contextoInstalar();
+    ["instalar-texto", "instalar-texto-2"].forEach(function (id) {
+      var el = $(id); if (el) el.innerHTML = TEXTO_INSTALAR[ctx];
+    });
+  }
+  // Endereço completo DESTE aluno (com o token), para o salto entre
+  // navegadores nunca perder a identidade: o armazenamento do navegador
+  // embutido não é o mesmo do Chrome/Safari — quem carrega o token é o
+  // próprio endereço.
+  function urlParaAbrirNoNavegador() {
+    var u = new URL(location.href);
+    var tok = new URLSearchParams(location.search).get("aluno") || lsGet("apptreinos_aluno_token");
+    if (tok && !u.searchParams.get("aluno")) u.searchParams.set("aluno", tok);
+    u.searchParams.delete("professor");
+    return u;
+  }
+  function intentParaChrome() {
+    var u = urlParaAbrirNoNavegador();
+    return "intent://" + u.host + u.pathname + u.search +
+      "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" +
+      encodeURIComponent(u.href) + ";end";
+  }
+  // Ícones do guia visual (SVG inline, nas cores do app)
+  var IC_INSTALAR = {
+    compartilhar: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 15V4'/><path d='M8 7l4-4 4 4'/><path d='M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7'/></svg>",
+    adicionar: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><rect x='4' y='4' width='16' height='16' rx='3'/><path d='M12 8v8M8 12h8'/></svg>",
+    safari: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><circle cx='12' cy='12' r='9'/><path d='M15.5 8.5l-2 5-5 2 2-5z' fill='currentColor' stroke='none'/></svg>",
+    chrome: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><circle cx='12' cy='12' r='9'/><circle cx='12' cy='12' r='3.5'/><path d='M3.5 9h6M12 15.5l2.6 4.8M14.7 9.3l3.9-5.1'/></svg>",
+    ok: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M4.5 12.5l5 5L19.5 7'/></svg>",
+    pontos: "<span class='pontos'>•••</span>",
+    pontosV: "<span class='pontos'>⋮</span>"
+  };
+  function passoGuia(n, icone, html) {
+    return "<div class='passo' style='animation-delay:" + ((n - 1) * 0.22) + "s'>" +
+      "<div class='passo-n'>" + n + "</div><div class='passo-ic'>" + icone + "</div>" +
+      "<div class='passo-txt'>" + html + "</div></div>";
+  }
+  var GUIAS_INSTALAR = {
+    "ios-webview": {
+      titulo: "Abre no Safari — é só isto:",
+      seta: "topo",
+      passos: [
+        [IC_INSTALAR.pontos, "Toca nos <b>três pontinhos (•••)</b>, no canto de cima desta tela."],
+        [IC_INSTALAR.safari, "Toca em <b>“Abrir no Safari”</b>."],
+        [IC_INSTALAR.ok, "Já no Safari, toca em <b>Baixar app</b> de novo — lá ele instala na tela inicial."]
+      ]
+    },
+    "android-webview": {
+      titulo: "Se o Chrome não abrir sozinho, faz assim:",
+      seta: "",
+      passos: [
+        [IC_INSTALAR.pontosV, "Toca nos <b>três pontinhos (⋮)</b>, no canto de cima desta tela."],
+        [IC_INSTALAR.chrome, "Toca em <b>“Abrir no Chrome”</b> (ou “Abrir no navegador”)."],
+        [IC_INSTALAR.ok, "Já no Chrome, toca em <b>Baixar app</b> de novo — lá ele instala com 1 toque."]
+      ]
+    },
+    "ios-safari": {
+      titulo: "Instala com 3 toques:",
+      seta: "baixo",
+      passos: [
+        [IC_INSTALAR.compartilhar, "Toca em <b>Compartilhar</b> — o quadradinho com a seta pra cima, na barra de baixo do Safari. Se ele não aparecer, toca antes nos <b>•••</b> da barra."],
+        [IC_INSTALAR.adicionar, "<b>Rola a lista</b> que abrir e toca em <b>“Adicionar à Tela de Início”</b>."],
+        [IC_INSTALAR.ok, "Toca em <b>“Adicionar”</b>, no canto de cima. Pronto: o app fica na tua tela inicial!"]
+      ]
+    },
+    "ios-outro": {
+      titulo: "Abre no Safari — é só isto:",
+      seta: "topo",
+      passos: [
+        [IC_INSTALAR.compartilhar, "Toca em <b>Compartilhar</b>, na barra deste navegador."],
+        [IC_INSTALAR.safari, "Toca em <b>“Abrir no Safari”</b>."],
+        [IC_INSTALAR.ok, "Já no Safari, toca em <b>Baixar app</b> de novo — lá ele instala na tela inicial."]
+      ]
+    },
+    "navegador": {
+      titulo: "Instala pelo menu do navegador:",
+      seta: "",
+      passos: [
+        [IC_INSTALAR.pontosV, "Toca no <b>menu ⋮</b> do navegador."],
+        [IC_INSTALAR.adicionar, "Toca em <b>“Instalar app”</b> (ou “Adicionar à tela inicial”)."],
+        [IC_INSTALAR.ok, "Confirma em <b>“Instalar”</b>. Pronto: o app fica na tua tela inicial!"]
+      ]
+    }
+  };
+  var setaGuiaEl = null, setaGuiaTimer = null;
+  function mostrarSetaGuia(pos) {
+    esconderSetaGuia();
+    if (!pos) return;
+    setaGuiaEl = document.createElement("div");
+    setaGuiaEl.className = "seta-flutuante " + pos;
+    setaGuiaEl.id = "seta-guia";
+    setaGuiaEl.textContent = pos === "topo" ? "↗" : "↓";
+    document.body.appendChild(setaGuiaEl);
+    setaGuiaTimer = setTimeout(esconderSetaGuia, 9000);
+  }
+  function esconderSetaGuia() {
+    if (setaGuiaTimer) { clearTimeout(setaGuiaTimer); setaGuiaTimer = null; }
+    if (setaGuiaEl && setaGuiaEl.parentNode) setaGuiaEl.parentNode.removeChild(setaGuiaEl);
+    setaGuiaEl = null;
+  }
+  function mostrarGuia(elGuia, ctx) {
+    var g = GUIAS_INSTALAR[ctx]; if (!g || !elGuia) return;
+    var html = "<div class='guia-titulo'>" + g.titulo + "</div>";
+    g.passos.forEach(function (p, i) { html += passoGuia(i + 1, p[0], p[1]); });
+    elGuia.innerHTML = html;
+    elGuia.classList.remove("hidden");
+    mostrarSetaGuia(g.seta);
+    setTimeout(function () { try { elGuia.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} }, 60);
+  }
+  function aoClicarInstalar(elGuia) {
+    var ctx = contextoInstalar();
+    if (ctx === "prompt") {
+      // Android/Chrome: instalação nativa com 1 toque no botão + confirmação.
       promptInstalar.prompt();
       promptInstalar.userChoice.then(function (escolha) {
         promptInstalar = null;
         if (escolha && escolha.outcome === "accepted") esconderInstalar();
+        else prepararCartoesInstalar();
       });
       return;
     }
-    // Sem prompt nativo: mostra SÓ o caminho do aparelho da pessoa, um toque por vez.
-    elTexto.className = "passos";
-    if (ehWebview()) {
-      if (ehIOS()) {
-        elTexto.innerHTML = "Você abriu o link dentro de outro app (WhatsApp, Instagram...), e <b>aqui dentro não dá para instalar</b>.<br><b>1.</b> Toca nos <b>três pontinhos (•••)</b> ou no botão de compartilhar, no topo desta tela.<br><b>2.</b> Toca em <b>“Abrir no Safari”</b>.<br><b>3.</b> Já no Safari, toca em <b>Baixar app</b> de novo e segue os passos.";
-      } else {
-        elTexto.innerHTML = "Você abriu o link dentro de outro app (WhatsApp, Instagram...), e <b>aqui dentro não dá para instalar</b>.<br><b>1.</b> Toca nos <b>três pontinhos (•••)</b>, no topo desta tela.<br><b>2.</b> Toca em <b>“Abrir no Chrome”</b> (ou “Abrir no navegador”).<br><b>3.</b> Já no Chrome, toca em <b>Baixar app</b> de novo e segue os passos.";
-      }
-    } else if (ehSafariIOS()) {
-      elTexto.innerHTML = "<b>1.</b> Toca em <b>Compartilhar</b> (o quadradinho com a seta pra cima, na barra do Safari).<br><b>2.</b> Na janelinha que abrir, <b>rola a lista para baixo</b> até aparecer <b>“Adicionar à Tela de Início”</b> — ela fica mais embaixo — e toca nela.<br><b>3.</b> Toca em <b>“Adicionar”</b>, no canto de cima. Pronto: o app fica na tua tela inicial, com o nome <b>App de Treinos</b>.";
-    } else if (ehIOS()) {
-      elTexto.innerHTML = "Este navegador não instala o app.<br><b>1.</b> Abre este mesmo link no <b>Safari</b>.<br><b>2.</b> Toca em <b>Baixar app</b> de novo.";
-    } else {
-      elTexto.innerHTML = "<b>1.</b> Toca no menu <b>⋮</b> do navegador.<br><b>2.</b> Toca em <b>“Instalar app”</b> (ou “Adicionar à tela inicial”).<br><b>3.</b> Confirma em <b>“Instalar”</b>. Pronto: o app fica na tua tela inicial.";
+    if (ctx === "android-webview") {
+      // 1 toque: o intent abre ESTA página do aluno no Chrome, já com o
+      // token no endereço (a identidade vai no link, não na memória do
+      // navegador embutido). O disparo é por um toque num link de verdade,
+      // que é o jeito que as webviews respeitam. Se o Chrome não abrir —
+      // aparelho sem Chrome ou webview que ignora o intent — o guia de
+      // reserva já fica aberto embaixo do botão, na mesma tela.
+      mostrarGuia(elGuia, "android-webview");
+      esconderSetaGuia();
+      try {
+        var aIntent = $("link-abrir-chrome");
+        if (!aIntent) {
+          aIntent = document.createElement("a");
+          aIntent.id = "link-abrir-chrome";
+          aIntent.style.display = "none";
+          document.body.appendChild(aIntent);
+        }
+        aIntent.href = intentParaChrome();
+        aIntent.click();
+      } catch (e) {}
+      return;
     }
+    // iOS (webview ou Safari) e demais navegadores: guia visual do contexto.
+    mostrarGuia(elGuia, ctx);
   }
-  $("btn-instalar").addEventListener("click", function () { aoClicarInstalar($("instalar-texto")); });
-  $("btn-instalar-2").addEventListener("click", function () { aoClicarInstalar($("instalar-texto-2")); });
+  $("btn-instalar").addEventListener("click", function () { aoClicarInstalar($("guia-instalar")); });
+  $("btn-instalar-2").addEventListener("click", function () { aoClicarInstalar($("guia-instalar-2")); });
+  prepararCartoesInstalar();
 
   // ---------- Ligações ----------
   $("nome").addEventListener("input", sugestoes);
