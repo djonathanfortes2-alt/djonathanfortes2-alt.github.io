@@ -309,7 +309,7 @@
     <div class="timer hidden" id="timer">
       <div class="rotulo">Descanso<span id="timer-ex"></span></div>
       <div class="tempo" id="timer-tempo">0:00</div>
-      <p class="meta" style="color:#7c8aa5;font-size:13px;margin-top:4px;">Tempo definido pelo professor — é só aguardar o aviso para a próxima série.</p>
+      <p class="meta" id="timer-dica" style="color:#7c8aa5;font-size:13px;margin-top:4px;">Tempo definido pelo professor — é só aguardar o aviso para a próxima série.</p>
     </div>
     <div id="exercicios"></div>
     <button class="btn-azul" id="btn-concluir">Concluir treino ✅</button>
@@ -383,7 +383,7 @@
     <p class="erro hidden" id="erro-pt"></p>
   </div>
 
-  <p class="versao">App de Treinos v5.6 · treino montado por Djonathan Fortes</p>
+  <p class="versao">App de Treinos v5.7 · treino montado por Djonathan Fortes</p>
 </div>
 
 <script src="dados.js"></script>
@@ -752,6 +752,9 @@
     renderTreino();
     $("retomado").classList.toggle("hidden", !retomou);
     mostrar("tela-treino");
+    // v5.7: entrou na execução -> pede a tela acesa (Wake Lock) para o
+    // celular não apagar no meio do treino/descanso.
+    pedirWakeLock();
   }
   function salvarExec() { lsSet(chaveExec(), JSON.stringify(estado)); }
   function renderTreino() {
@@ -809,8 +812,10 @@
         b.textContent = s.feita ? "✓" : "○";
         atualizarProgresso();
         if (s.feita) {
-          // O toque no ✓ é o gesto que libera áudio/vibração no aparelho:
-          // prepara o som do alerta e já dispara o descanso DESTE exercício.
+          // O toque no ✓ é o gesto que libera o áudio no aparelho (e a
+          // vibração onde ela existe — Android; iPhone não tem vibração
+          // para sites): prepara o som do alerta e já dispara o descanso
+          // DESTE exercício.
           prepararAlerta();
           iniciarTimer(treinoAtual.exercicios[exi].nome);
           // v5.4: a carga deste exercício é enviada ao professor NA HORA em
@@ -837,6 +842,15 @@
   }
   // ---------- Cronômetro de descanso + alerta ----------
   var timerFim = 0, audioCtx = null;
+  // v5.7: estado do alerta de fim de descanso. Enquanto o aluno não
+  // reconhecer (marcando a próxima série ou tocando na caixa), o aviso
+  // REPETE — som a cada 4s (e vibração onde ela existe: Android; o iPhone
+  // NÃO tem vibração para sites, então lá é som + tela piscando, sem
+  // promessa de vibrar). Limite de repetições para não apitar para sempre.
+  var alertaAtivo = false, alertaRepeteInt = null, alertaRepeticoes = 0;
+  var ALERTA_MAX_REPETICOES = 45, ALERTA_INTERVALO_MS = 4000;
+  var DICA_CONTANDO = "Tempo definido pelo professor — é só aguardar o aviso para a próxima série.";
+  var DICA_ALERTA = "Descanso acabou! Toca aqui para parar o aviso — e bora para a próxima série. 💪";
   function desenhaTimer() {
     var seg = Math.max(0, Math.round((timerFim - Date.now()) / 1000));
     $("timer-tempo").textContent = Math.floor(seg / 60) + ":" + ("0" + (seg % 60)).slice(-2);
@@ -849,23 +863,102 @@
     // mesmo se a tela bloquear ou o navegador pausar o temporizador.
     timerFim = Date.now() + segundosDescanso(ex ? ex.descanso : "60s") * 1000;
     pararTimer();
+    reconhecerAlerta(true);
     var box = $("timer");
     box.classList.remove("hidden");
     box.classList.remove("alerta");
+    $("timer-dica").textContent = DICA_CONTANDO;
     $("timer-ex").textContent = nomeEx ? " — " + nomeEx : "";
     desenhaTimer();
     timerInt = setInterval(function () { if (desenhaTimer() <= 0) fimDoDescanso(); }, 250);
   }
   function pararTimer() { if (timerInt) { clearInterval(timerInt); timerInt = null; } }
+  function soarAlerta() {
+    // Vibração SÓ onde a API existe (Android). No iPhone o Safari não tem
+    // Vibration API — o aviso lá é som + tela, e nada promete vibrar.
+    try { if (navigator.vibrate) navigator.vibrate([220, 90, 220, 90, 420]); } catch (e) {}
+    tocarSomAlerta();
+  }
+  function pararRepeticaoAlerta() {
+    if (alertaRepeteInt) { clearInterval(alertaRepeteInt); alertaRepeteInt = null; }
+  }
+  // O aluno reconheceu o aviso: para a repetição. Quem chama: o toque na
+  // própria caixa do cronômetro, o início de um novo descanso (série
+  // marcada) ou a saída da execução. Sem esconder a caixa quando um novo
+  // descanso está começando (mantemAberta).
+  function reconhecerAlerta(mantemAberta) {
+    var estavaAtivo = alertaAtivo;
+    alertaAtivo = false;
+    pararRepeticaoAlerta();
+    if (estavaAtivo && !mantemAberta) {
+      $("timer").classList.add("hidden");
+      $("timer").classList.remove("alerta");
+    }
+    return estavaAtivo;
+  }
   function fimDoDescanso() {
+    if (alertaAtivo) return;
     pararTimer();
+    alertaAtivo = true;
+    alertaRepeticoes = 0;
     $("timer-tempo").textContent = "Pode ir! 💪";
     $("timer").classList.add("alerta");
-    try { navigator.vibrate && navigator.vibrate([220, 90, 220, 90, 420]); } catch (e) {}
-    tocarSomAlerta();
+    $("timer-dica").textContent = DICA_ALERTA;
+    soarAlerta();
     avisarDescansoAcabou();
-    setTimeout(function () { $("timer").classList.add("hidden"); $("timer").classList.remove("alerta"); }, 4000);
+    pararRepeticaoAlerta();
+    alertaRepeteInt = setInterval(function () {
+      if (!alertaAtivo) { pararRepeticaoAlerta(); return; }
+      alertaRepeticoes++;
+      if (alertaRepeticoes > ALERTA_MAX_REPETICOES) { pararRepeticaoAlerta(); return; }
+      soarAlerta();
+    }, ALERTA_INTERVALO_MS);
   }
+  // ---------- Tela acesa durante o treino (Wake Lock, v5.7) ----------
+  // Mantém a tela do celular acesa enquanto o aluno está executando o
+  // treino: é o que dá ao alerta de fim de descanso a chance de tocar na
+  // hora (com a tela apagada/app fechado, site nenhum chama o aluno sem
+  // Web Push — isso continua impossível nesta arquitetura, com ou sem
+  // wake lock). O navegador solta o wake lock sozinho ao trocar de app;
+  // ao voltar, pedimos de novo se o treino ainda estiver aberto.
+  var wakeLockObj = null;
+  function emExecucao() {
+    return !!treinoAtual && !$("tela-treino").classList.contains("hidden");
+  }
+  function pedirWakeLock() {
+    try {
+      if (!("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+      if (wakeLockObj) return;
+      var p = navigator.wakeLock.request("screen");
+      if (p && p.then) p.then(function (wl) {
+        wakeLockObj = wl;
+        try {
+          wl.addEventListener("release", function () { if (wakeLockObj === wl) wakeLockObj = null; });
+        } catch (e) {}
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function liberarWakeLock() {
+    try {
+      if (wakeLockObj) { var wl = wakeLockObj; wakeLockObj = null; wl.release(); }
+    } catch (e) {}
+  }
+  // Ao voltar para o app (troca de app, desbloqueio): se ainda está
+  // treinando, religa a tela acesa; se o descanso zerou enquanto o app
+  // estava em segundo plano, dispara o alerta NA VOLTA; se o alerta já
+  // tinha disparado e ninguém reconheceu, toca o aviso de novo.
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible" || !emExecucao()) return;
+    pedirWakeLock();
+    if (alertaAtivo) { soarAlerta(); return; }
+    if (timerInt && timerFim && Date.now() >= timerFim) fimDoDescanso();
+  });
+  // Tocar na caixa do cronômetro com o alerta ativo silencia o aviso
+  // (é um toque na caixa, não um botão — o aluno segue sem NENHUM
+  // controle sobre o tempo do descanso).
+  $("timer").addEventListener("click", function () {
+    if (alertaAtivo) reconhecerAlerta(false);
+  });
   // O primeiro toque numa série feita é o gesto que destrava som e
   // notificação no aparelho — prepara os dois ali, uma vez só, sem telas.
   function prepararAlerta() {
@@ -900,7 +993,10 @@
   // Melhor esforço com o app fora da tela: se a aba/app não está visível e a
   // permissão foi dada, avisa pela notificação do sistema (via service
   // worker no Android; no iPhone vale para o app instalado, iOS 16.4+).
-  // Com o app aberto, som + vibração + pisca já cuidam do aviso.
+  // Com o app aberto, som + pisca cuidam do aviso (e vibração no Android).
+  // Isto NÃO é Web Push: com o app fechado/tela bloqueada o navegador pode
+  // nem executar este código — por isso a v5.7 mantém a tela acesa no
+  // treino (Wake Lock) e repete o alerta quando o aluno volta ao app.
   function avisarDescansoAcabou() {
     try {
       if (!document.hidden) return;
@@ -973,6 +1069,10 @@
     $("erro-treino").classList.add("hidden");
     lsDel(chaveExec());
     pararTimer();
+    // v5.7: saiu da execução -> para o alerta (se estava tocando) e
+    // devolve a tela ao comportamento normal do celular.
+    reconhecerAlerta(false);
+    liberarWakeLock();
     var min = Math.round((Date.now() - (estado.inicio || Date.now())) / 60000);
     var tempoTxt = (min >= 1 && min <= 240) ? " Tempo de treino: " + min + " min." : "";
     var envioTxt = navigator.onLine === false
@@ -1642,7 +1742,7 @@
     $("nome").value = ""; $("sugestoes").innerHTML = "";
     mostrar("tela-nome");
   });
-  $("btn-voltar").addEventListener("click", function () { pararTimer(); abrirAluno(); });
+  $("btn-voltar").addEventListener("click", function () { pararTimer(); reconhecerAlerta(false); liberarWakeLock(); abrirAluno(); });
   $("btn-concluir").addEventListener("click", concluirTreino);
   $("btn-fim-voltar").addEventListener("click", abrirAluno);
   // Entrar como professor: direto para o painel, SEM pedir nome — e este
