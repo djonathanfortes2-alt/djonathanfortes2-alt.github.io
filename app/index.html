@@ -243,6 +243,13 @@
   .pt-ex .grade { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
   .pt-ex .grade label { margin: 0 0 4px; font-size: 12px; }
   .pt-ex .grade input { padding: 12px; font-size: 16px; }
+  .pt-ex-resultados { max-height: 240px; overflow-y: auto; margin-top: 6px; }
+  .pt-ex-opcao { display: block; width: 100%; text-align: left; background: #0d1526; color: #e8eef7; border: 1px solid #22314f; border-radius: 10px; padding: 10px 12px; margin-top: 6px; font-size: 15px; cursor: pointer; }
+  .pt-ex-opcao small { color: #7c8aa5; }
+  .pt-ex-vazio { color: #aab4c8; font-size: 14px; margin-top: 8px; }
+  .bib-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #1a2742; }
+  .bib-item .bib-nome { flex: 1; font-size: 15px; }
+  .bib-item .bib-grupo { color: #7c8aa5; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -422,11 +429,26 @@
     </select>
     <div id="pt-exercicios"></div>
     <button class="btn-escuro" id="btn-pt-add-ex">➕ Adicionar exercício</button>
+    <button class="btn-escuro" id="btn-pt-add-bib">＋ Acrescentar exercício</button>
     <button class="btn-azul" id="btn-pt-salvar">Salvar treino</button>
     <p class="erro hidden" id="erro-pt"></p>
   </div>
 
-  <p class="versao">App de Treinos v5.9 · treino montado por Djonathan Fortes</p>
+  <!-- PROFESSOR: BIBLIOTECA — ACRESCENTAR / EDITAR EXERCÍCIO -->
+  <div id="tela-bib-form" class="hidden">
+    <button class="btn-escuro" id="btn-bf-voltar" style="width:auto;padding:10px 16px;font-size:15px;">← Voltar</button>
+    <h2 id="bf-titulo">Acrescentar exercício</h2>
+    <label for="bf-nome">Nome do exercício</label>
+    <input type="text" id="bf-nome" placeholder="Ex.: Supino reto com barra">
+    <label for="bf-grupo">Grupo muscular</label>
+    <select id="bf-grupo"></select>
+    <label for="bf-video">Link de vídeo (opcional)</label>
+    <input type="text" id="bf-video" placeholder="Ex.: https://www.youtube.com/watch?v=...">
+    <button class="btn-azul" id="btn-bf-salvar">Salvar na biblioteca</button>
+    <p class="erro hidden" id="erro-bf"></p>
+  </div>
+
+  <p class="versao">App de Treinos v6.0 · treino montado por Djonathan Fortes</p>
 </div>
 
 <script src="dados.js"></script>
@@ -636,6 +658,20 @@
       a.bloqueado = !!acessos[nomeAluno].bloqueado;
       if (acessos[nomeAluno].acessoAte) a.acessoAte = acessos[nomeAluno].acessoAte;
     });
+    // v6.0: biblioteca — exercícios criados/editados no painel deste
+    // aparelho valem na hora aqui (upsert pelo id estável); o mesmo estado
+    // segue pelo formulário (marcador professor-biblioteca-json) e entra
+    // nos dados publicados na sincronização, valendo em todos os aparelhos.
+    var bib = o.biblioteca || {};
+    Object.keys(bib).forEach(function (id) {
+      var item = bib[id];
+      if (!item || !item.nome) return;
+      var achou = false;
+      for (var i = 0; i < DADOS.biblioteca.length; i++) {
+        if (DADOS.biblioteca[i].id === id) { DADOS.biblioteca[i] = item; achou = true; break; }
+      }
+      if (!achou) DADOS.biblioteca.push(item);
+    });
   }
 
   function norm(s) {
@@ -653,7 +689,7 @@
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
   function mostrar(tela) {
-    ["tela-nome", "tela-aluno", "tela-treino", "tela-fim", "tela-prof", "tela-prof-treino", "tela-bloqueio"].forEach(function (t) {
+    ["tela-nome", "tela-aluno", "tela-treino", "tela-fim", "tela-prof", "tela-prof-treino", "tela-bloqueio", "tela-bib-form"].forEach(function (t) {
       $(t).classList.toggle("hidden", t !== tela);
     });
     window.scrollTo(0, 0);
@@ -1512,16 +1548,43 @@
         "<button class='btn-mini' data-acao='acesso' data-nome='" + esc(a.nome) + "'>" + (acessoBloqueado(a) ? "🔓 Desbloquear" : "🔒 Bloquear") + "</button>" +
         "</div></div>";
     });
-    html += "</div><div class='card'><h3>Biblioteca (" + DADOS.biblioteca.length + " exercícios)</h3>";
-    var grupos = {};
-    DADOS.biblioteca.forEach(function (e) { (grupos[e.grupo] = grupos[e.grupo] || []).push(e); });
-    Object.keys(grupos).sort().forEach(function (g) {
-      html += "<div class='aluno-linha'><strong>" + esc(g) + "</strong><div class='det'>" +
-        grupos[g].map(function (e) { return esc(e.nome) + (e.video ? " 🎥" : ""); }).join(" · ") + "</div></div>";
-    });
-    html += "</div>";
+    html += "</div><div class='card'><h3>📚 Biblioteca de exercícios (" + DADOS.biblioteca.length + ")</h3>" +
+      "<label for='bib-busca'>Buscar na biblioteca</label>" +
+      "<input type='text' id='bib-busca' placeholder='Ex.: supino'>" +
+      "<button class='btn-azul' id='btn-bib-add'>＋ Acrescentar exercício</button>" +
+      "<div id='bib-lista'></div></div>";
     cont.innerHTML = html;
+    renderBibLista("");
+    var buscaBib = $("bib-busca");
+    if (buscaBib) buscaBib.addEventListener("input", function () { renderBibLista(buscaBib.value); });
+    var btnBibAdd = $("btn-bib-add");
+    if (btnBibAdd) btnBibAdd.addEventListener("click", function () { abrirFormBiblioteca(null, { origem: "painel" }); });
     mostrar("tela-prof");
+  }
+  // v6.0: lista da seção própria da biblioteca (busca própria, 🎥 para quem
+  // tem vídeo e botão Editar em TODOS). Lê a MESMA DADOS.biblioteca do
+  // seletor de exercícios do editor de treino — fonte única.
+  function renderBibLista(filtro) {
+    var cont = $("bib-lista");
+    if (!cont) return;
+    var f = norm(filtro || "");
+    var itens = DADOS.biblioteca.filter(function (e) { return !f || norm(e.nome).indexOf(f) !== -1; });
+    if (!itens.length) {
+      cont.innerHTML = "<p class='pt-ex-vazio'>Nenhum exercício encontrado.</p>";
+      return;
+    }
+    var grupos = {};
+    itens.forEach(function (e) { (grupos[e.grupo] = grupos[e.grupo] || []).push(e); });
+    var html = "";
+    Object.keys(grupos).sort().forEach(function (g) {
+      html += "<div style='margin-top:10px;'><strong>" + esc(g) + "</strong></div>";
+      grupos[g].forEach(function (e) {
+        html += "<div class='bib-item'><div class='bib-nome'>" + esc(e.nome) + (e.video ? " 🎥" : "") +
+          "<div class='bib-grupo'>" + (e.video ? "com vídeo" : "sem vídeo") + "</div></div>" +
+          "<button class='btn-mini azul' data-acao='bib-editar' data-id='" + esc(e.id || "") + "'>✏️ Editar</button></div>";
+      });
+    });
+    cont.innerHTML = html;
   }
   function linkConvite(nomeAluno) {
     var a = alunoPorNome(nomeAluno);
@@ -1612,30 +1675,160 @@
     }
     return null;
   }
-  function opcoesExercicios(selecionado) {
-    var grupos = {};
-    DADOS.biblioteca.forEach(function (e) { (grupos[e.grupo] = grupos[e.grupo] || []).push(e); });
-    var html = "";
-    Object.keys(grupos).sort().forEach(function (g) {
-      html += "<optgroup label='" + esc(g) + "'>";
-      grupos[g].forEach(function (e) {
-        html += "<option" + (selecionado && norm(e.nome) === norm(selecionado) ? " selected" : "") + ">" + esc(e.nome) + "</option>";
-      });
-      html += "</optgroup>";
+  function exercicioPorId(id) {
+    if (!id) return null;
+    for (var i = 0; i < DADOS.biblioteca.length; i++) {
+      if (DADOS.biblioteca[i].id === id) return DADOS.biblioteca[i];
+    }
+    return null;
+  }
+  function gruposDaBiblioteca() {
+    var vistos = {};
+    DADOS.biblioteca.forEach(function (e) { if (e.grupo) vistos[e.grupo] = true; });
+    return Object.keys(vistos).sort();
+  }
+  // v6.0: id estável do exercício, gerado UMA vez no nascimento (criação no
+  // aparelho do professor) e usado para sempre: é por ele que o marcador
+  // professor-biblioteca-json casa com o exercício nos dados publicados.
+  function gerarIdExercicio() {
+    var abc = "abcdefghjkmnpqrstuvwxyz23456789";
+    var s = "";
+    for (var i = 0; i < 6; i++) s += abc.charAt(Math.floor(Math.random() * abc.length));
+    return "ex" + Date.now().toString(36) + s;
+  }
+  // v6.0: criar/editar exercício da biblioteca. Vale na hora neste aparelho
+  // (DADOS + overlay) e segue pelo formulário com o marcador
+  // professor-biblioteca-json (ver hidden_files/app-form.json, bibliotecaV60);
+  // a sincronização faz upsert pelo id — o registro MAIS RECENTE de cada id
+  // prevalece, então uma edição nunca ressuscita nome/vídeo antigo.
+  function salvarBibliotecaProf(entrada) {
+    var achou = false;
+    for (var i = 0; i < DADOS.biblioteca.length; i++) {
+      if (DADOS.biblioteca[i].id === entrada.id) { DADOS.biblioteca[i] = entrada; achou = true; break; }
+    }
+    if (!achou) DADOS.biblioteca.push(entrada);
+    var o = overlayProf();
+    o.biblioteca = o.biblioteca || {};
+    o.biblioteca[entrada.id] = entrada;
+    salvarOverlayProf(o);
+    enfileirar({
+      nome: "Biblioteca", tipo: "cadastro", exercicio: entrada.nome, carga: "", repeticoes: "",
+      observacoes: "professor-biblioteca-json: " + JSON.stringify(entrada) + ";"
     });
-    return html;
+  }
+  // ---------- Formulário da biblioteca (acrescentar / editar) ----------
+  // Uma tela só (tela-bib-form), usada pela seção da biblioteca do painel e
+  // pelo seletor de exercícios do editor de treino.
+  var bfEstado = null; // {id|null, origem: "painel"|"seletor", linha: div.pt-ex|null}
+  function abrirFormBiblioteca(existente, opts) {
+    opts = opts || {};
+    bfEstado = { id: existente ? existente.id : null, origem: opts.origem || "painel", linha: opts.linha || null };
+    $("bf-titulo").textContent = existente ? "Editar exercício" : "Acrescentar exercício";
+    $("bf-nome").value = existente ? existente.nome : (opts.texto || "");
+    $("bf-video").value = existente ? (existente.video || "") : "";
+    var sel = $("bf-grupo");
+    sel.innerHTML = "";
+    gruposDaBiblioteca().forEach(function (g) {
+      var op = document.createElement("option");
+      op.value = g; op.textContent = g;
+      sel.appendChild(op);
+    });
+    if (existente && existente.grupo) sel.value = existente.grupo;
+    $("erro-bf").classList.add("hidden");
+    mostrar("tela-bib-form");
+  }
+  function voltarDoFormBiblioteca() {
+    if (bfEstado && bfEstado.origem === "seletor") mostrar("tela-prof-treino");
+    else abrirProf();
+  }
+  function salvarFormBiblioteca() {
+    var erro = $("erro-bf");
+    var nome = $("bf-nome").value.trim().replace(/\s+/g, " ");
+    if (!nome) {
+      erro.textContent = "Escreve o nome do exercício.";
+      erro.classList.remove("hidden");
+      return;
+    }
+    var id = bfEstado ? bfEstado.id : null;
+    if (!id) {
+      // Nome igual ao de um exercício existente = editar ESSE (sem duplicar).
+      var mesmo = exercicioDaBiblioteca(nome);
+      if (mesmo && mesmo.id) id = mesmo.id;
+    }
+    var entrada = {
+      id: id || gerarIdExercicio(),
+      nome: nome,
+      grupo: $("bf-grupo").value || "Peito",
+      video: $("bf-video").value.trim()
+    };
+    erro.classList.add("hidden");
+    salvarBibliotecaProf(entrada);
+    profMsg = "Biblioteca atualizada ✅ “" + nome + "” já vale neste aparelho e foi enviado para sincronizar.";
+    if (bfEstado && bfEstado.origem === "seletor") {
+      if (bfEstado.linha) selecionarExercicioNaLinha(bfEstado.linha, entrada);
+      mostrar("tela-prof-treino");
+    } else {
+      abrirProf();
+    }
+    bfEstado = null;
+  }
+  // ---------- Seletor de exercício do treino (v6.0: com busca) ----------
+  // Campo de busca no topo da lista: digitar filtra na hora, ignorando
+  // acentos e maiúsculas (norm()). Sem resultado, oferece acrescentar o
+  // texto buscado. Lê a MESMA DADOS.biblioteca da seção do painel.
+  function selecionarExercicioNaLinha(div, entrada) {
+    div.querySelector(".pt-ex-nome").value = entrada.nome;
+    div.querySelector(".pt-ex-busca").value = entrada.nome;
+    div.querySelector(".pt-ex-resultados").innerHTML = "";
+  }
+  function renderResultadosSeletor(div) {
+    var busca = div.querySelector(".pt-ex-busca");
+    var caixa = div.querySelector(".pt-ex-resultados");
+    var f = norm(busca.value || "");
+    var itens = DADOS.biblioteca.filter(function (e) { return !f || norm(e.nome).indexOf(f) !== -1; });
+    caixa.innerHTML = "";
+    if (!itens.length) {
+      var vazio = document.createElement("div");
+      vazio.className = "pt-ex-vazio";
+      var btn = document.createElement("button");
+      btn.className = "btn-mini azul pt-ex-vazio-add";
+      btn.textContent = "Nenhum exercício encontrado — Acrescentar '" + busca.value.trim() + "'";
+      btn.addEventListener("click", function () {
+        abrirFormBiblioteca(null, { origem: "seletor", linha: div, texto: busca.value.trim() });
+      });
+      vazio.appendChild(btn);
+      caixa.appendChild(vazio);
+      return;
+    }
+    itens.forEach(function (e) {
+      var b = document.createElement("button");
+      b.className = "pt-ex-opcao";
+      b.innerHTML = esc(e.nome) + (e.video ? " 🎥" : "") + " <small>" + esc(e.grupo) + "</small>";
+      b.addEventListener("click", function () { selecionarExercicioNaLinha(div, e); });
+      caixa.appendChild(b);
+    });
   }
   function linhaExercicioPt(ex) {
     var div = document.createElement("div");
     div.className = "pt-ex";
     div.innerHTML =
-      "<label>Exercício</label><select class='pt-ex-nome'>" + opcoesExercicios(ex ? ex.nome : "") + "</select>" +
+      "<label>Exercício</label>" +
+      "<input type='hidden' class='pt-ex-nome' value='" + esc(ex ? ex.nome : "") + "'>" +
+      "<input type='text' class='pt-ex-busca' placeholder='Buscar exercício…' value='" + esc(ex ? ex.nome : "") + "'>" +
+      "<div class='pt-ex-resultados'></div>" +
+      "<button class='btn-mini pt-ex-add-bib' style='margin-top:8px;'>＋ Acrescentar exercício</button>" +
       "<div class='grade'>" +
       "<div><label>Séries</label><input type='number' class='pt-ex-series' inputmode='numeric' value='" + esc(ex ? ex.series : 3) + "'></div>" +
       "<div><label>Reps</label><input type='text' class='pt-ex-reps' value='" + esc(ex ? ex.reps : "10-12") + "'></div>" +
       "<div><label>Descanso</label><input type='text' class='pt-ex-descanso' value='" + esc(ex ? ex.descanso : "60s") + "'></div>" +
       "</div>" +
       "<button class='btn-mini pt-ex-rem'>Remover exercício</button>";
+    var busca = div.querySelector(".pt-ex-busca");
+    busca.addEventListener("input", function () { renderResultadosSeletor(div); });
+    busca.addEventListener("focus", function () { renderResultadosSeletor(div); });
+    div.querySelector(".pt-ex-add-bib").addEventListener("click", function () {
+      abrirFormBiblioteca(null, { origem: "seletor", linha: div, texto: busca.value.trim() });
+    });
     div.querySelector(".pt-ex-rem").addEventListener("click", function () { div.remove(); });
     return div;
   }
@@ -1668,7 +1861,7 @@
     var exercicios = [];
     var linhas = $("pt-exercicios").querySelectorAll(".pt-ex");
     for (var i = 0; i < linhas.length; i++) {
-      var nomeEx = linhas[i].querySelector(".pt-ex-nome").value;
+      var nomeEx = (linhas[i].querySelector(".pt-ex-busca").value || "").trim() || linhas[i].querySelector(".pt-ex-nome").value;
       var bib = exercicioDaBiblioteca(nomeEx);
       exercicios.push({
         nome: nomeEx,
@@ -2100,7 +2293,16 @@
     if (b.getAttribute("data-acao") === "treino") abrirEditorTreino(nome);
     else if (b.getAttribute("data-acao") === "convidar") convidarAluno(nome);
     else if (b.getAttribute("data-acao") === "acesso") alternarAcessoProf(nome);
+    else if (b.getAttribute("data-acao") === "bib-editar") {
+      var ent = exercicioPorId(b.getAttribute("data-id"));
+      if (ent) abrirFormBiblioteca(ent, { origem: "painel" });
+    }
   });
+  $("btn-pt-add-bib").addEventListener("click", function () {
+    abrirFormBiblioteca(null, { origem: "seletor", linha: null });
+  });
+  $("btn-bf-salvar").addEventListener("click", salvarFormBiblioteca);
+  $("btn-bf-voltar").addEventListener("click", function () { voltarDoFormBiblioteca(); bfEstado = null; });
   $("pt-existente").addEventListener("change", function () {
     var a = alunoPorNome(ptAluno);
     var idx = parseInt($("pt-existente").value, 10);
