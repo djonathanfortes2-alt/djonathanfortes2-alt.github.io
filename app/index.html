@@ -72,6 +72,23 @@
   }
   .btn-safari:active { background: #dbeafe; }
   .btn-safari svg { width: 26px; height: 26px; flex: none; display: block; }
+  /* v5.3: link pessoal do aluno VISÍVEL no cartão + botão "Copiar link".
+     É o plano manual que o Djonathan pediu: se o aluno preferir (ou se o
+     botão "Abrir no Safari" não responder no aparelho dele), ele copia o
+     próprio link e cola no Safari. */
+  .link-aluno { margin-top: 14px; border-top: 1px solid #1a2742; padding-top: 12px; }
+  .link-aluno-rotulo { font-size: 13px; font-weight: 700; color: #aab4c8; margin: 0 0 6px; }
+  .link-aluno-url {
+    font-size: 13.5px; line-height: 1.5; color: #dbe4f5; word-break: break-all;
+    background: #0a1120; border: 2px dashed #22304d; border-radius: 12px; padding: 10px 12px;
+    -webkit-user-select: all; user-select: all;
+  }
+  .btn-copiar {
+    margin-top: 10px; padding: 13px; font-size: 16px;
+    background: #141d31; color: #fff; border: 2px solid #22304d;
+  }
+  .btn-copiar:active { border-color: #1e7bff; }
+  .btn-copiar.copiado { background: #14532d; border-color: #35d07f; }
   .btn-escuro { background: #141d31; color: #fff; border: 2px solid #22304d; font-size: 16px; padding: 15px; }
   button:disabled { opacity: .55; }
   .sugestoes { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
@@ -212,6 +229,11 @@
       </div>
       <button class="btn-azul" id="btn-instalar">Baixar app</button>
       <a class="btn-safari hidden" id="btn-safari" href="#">Abrir no Safari</a>
+      <div class="link-aluno hidden" id="link-aluno">
+        <p class="link-aluno-rotulo">Ou copia o teu link e cola no Safari:</p>
+        <div class="link-aluno-url" id="link-aluno-url"></div>
+        <button type="button" class="btn-copiar" id="btn-copiar-link">Copiar link</button>
+      </div>
       <div class="guia hidden" id="guia-instalar"></div>
     </div>
     <div class="centro"><button class="discreto" id="btn-professor">Área do professor</button></div>
@@ -232,6 +254,11 @@
       </div>
       <button class="btn-azul" id="btn-instalar-2">Baixar app</button>
       <a class="btn-safari hidden" id="btn-safari-2" href="#">Abrir no Safari</a>
+      <div class="link-aluno hidden" id="link-aluno-2">
+        <p class="link-aluno-rotulo">Ou copia o teu link e cola no Safari:</p>
+        <div class="link-aluno-url" id="link-aluno-url-2"></div>
+        <button type="button" class="btn-copiar" id="btn-copiar-link-2">Copiar link</button>
+      </div>
       <div class="guia hidden" id="guia-instalar-2"></div>
     </div>
     <div class="card">
@@ -330,7 +357,7 @@
     <p class="erro hidden" id="erro-pt"></p>
   </div>
 
-  <p class="versao">App de Treinos v5 · treino montado por Djonathan Fortes</p>
+  <p class="versao">App de Treinos v5.3 · treino montado por Djonathan Fortes</p>
 </div>
 
 <script src="dados.js"></script>
@@ -603,6 +630,10 @@
       }
     } catch (e) {}
     mostrar("tela-aluno");
+    // v5.3: com o token já garantido no endereço, remonta os cartões de
+    // instalação — o botão "Abrir no Safari" e o link copiável saem com o
+    // endereço DESTE aluno, mesmo quando ele entrou pelo nome.
+    try { prepararCartoesInstalar(); } catch (e) {}
   }
 
   // ---------- Execução do treino ----------
@@ -1083,6 +1114,19 @@
   // cópia do app para abrir mesmo sem internet. Rede primeiro: versão e
   // dados novos entram sozinhos, sem ninguém precisar reinstalar.
   if ("serviceWorker" in navigator) {
+    // v5.3 anti-cache: se um service worker NOVO assumir o controle (versão
+    // recém-publicada), a aba aberta recarrega sozinha uma vez e já mostra
+    // a página nova — sem depender de o aluno fechar e reabrir o app.
+    // Na primeira instalação não há controlador anterior: não recarrega.
+    var tinhaSW = !!navigator.serviceWorker.controller;
+    var recarregouSW = false;
+    if (typeof navigator.serviceWorker.addEventListener === "function") {
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!tinhaSW || recarregouSW) return;
+        recarregouSW = true;
+        location.reload();
+      });
+    }
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("sw.js").catch(function () {});
     });
@@ -1136,9 +1180,9 @@
   var TEXTO_INSTALAR = {
     "prompt": "Instala na tela inicial com <b>1 toque</b>: toca no botão e confirma em <b>“Instalar”</b>.",
     "android-webview": "Tu abriu o link pelo WhatsApp. Toca em <b>Baixar app</b>: o app <b>abre no Chrome e instala de lá</b> — sem copiar link e sem trocar de aplicativo na mão.",
-    "ios-webview": "Tu abriu o link pelo WhatsApp. No iPhone, instalar é pelo <b>Safari</b>: toca no botão branco <b>“Abrir no Safari”</b> aqui embaixo — a página abre lá direto, <b>sem copiar link</b>. É rapidinho.",
-    "ios-safari": "Instala na tela inicial para abrir teu treino com um toque, igual a um aplicativo. Toca no botão e segue os <b>3 toques</b>.",
-    "ios-outro": "No iPhone, a instalação é pelo <b>Safari</b>. Toca no botão que eu te mostro como abrir esta página lá.",
+    "ios-webview": "Tu abriu o link pelo WhatsApp. No iPhone, instalar é pelo <b>Safari</b>: toca no botão branco <b>“Abrir no Safari”</b> aqui embaixo para abrir direto — ou toca em <b>“Copiar link”</b> e cola o teu link no Safari. É rapidinho.",
+    "ios-safari": "Instala na tela inicial para abrir teu treino com um toque, igual a um aplicativo. Toca no botão e segue os <b>3 toques</b>. Teu link pessoal está aqui embaixo, com o botão <b>“Copiar link”</b>, caso precises dele.",
+    "ios-outro": "No iPhone, a instalação é pelo <b>Safari</b>. Toca no botão branco <b>“Abrir no Safari”</b> aqui embaixo para abrir esta página lá — ou toca em <b>“Copiar link”</b> e cola o teu link no Safari.",
     "navegador": "Instala o app na tela inicial para abrir teu treino com um toque, igual a um aplicativo."
   };
   function prepararCartoesInstalar() {
@@ -1148,6 +1192,7 @@
       var el = $(id); if (el) el.innerHTML = TEXTO_INSTALAR[ctx];
     });
     configurarBotoesSafari(ctx);
+    configurarLinkAluno(ctx);
   }
   // v5.2: no iPhone dentro do WhatsApp (ou outro navegador embutido), o
   // cartão ganha um botão de verdade "Abrir no Safari": um link com o
@@ -1155,11 +1200,17 @@
   // (token preservado). Em muitos aparelhos o Safari abre com 1 toque;
   // onde o WhatsApp/iOS ignora o esquema, a página continua visível e o
   // guia de 2 toques (••• -> "Abrir no Safari") aparece logo abaixo como
-  // rede de segurança — sem copiar/colar nada em nenhum cenário.
+  // rede de segurança.
+  // v5.3: o botão agora aparece em QUALQUER contexto iOS (WhatsApp,
+  // Safari View Controller, Safari) — sem depender da detecção de webview.
+  // Motivo: no iPhone do Djonathan (print 29/12 15:19), o navegador do
+  // WhatsApp manda um agente com "Safari" mas sem "Version/", que a
+  // detecção classificava como "ios-outro" — e o botão ficava escondido
+  // justamente na tela de quem mais precisava dele.
   function configurarBotoesSafari(ctx) {
     [["btn-safari", "guia-instalar"], ["btn-safari-2", "guia-instalar-2"]].forEach(function (par) {
       var b = $(par[0]); if (!b) return;
-      if (ctx !== "ios-webview") { b.classList.add("hidden"); return; }
+      if (!ehIOS()) { b.classList.add("hidden"); return; }
       b.innerHTML = IC_INSTALAR.safari + "<span>Abrir no Safari</span>";
       b.setAttribute("href", urlParaSafari());
       b.classList.remove("hidden");
@@ -1169,13 +1220,73 @@
           var elGuia = $(par[1]);
           setTimeout(function () {
             // Se o Safari tivesse aberto, esta página estaria oculta.
-            // Continuou visível = o webview ignorou o esquema: mostra o
-            // guia de reserva na mesma tela, sem mensagem de erro.
-            if (!document.hidden) mostrarGuia(elGuia, "ios-webview");
+            // Continuou visível = o navegador ignorou o esquema: mostra o
+            // guia de reserva do contexto atual, na mesma tela.
+            if (!document.hidden) {
+              var c = contextoInstalar();
+              mostrarGuia(elGuia, GUIAS_INSTALAR[c] ? c : "ios-webview");
+            }
           }, 700);
         });
       }
     });
+  }
+  // v5.3: o link pessoal do aluno fica VISÍVEL no cartão, em texto, com o
+  // botão "Copiar link" — pedido do Djonathan: o aluno escolhe entre tocar
+  // em "Abrir no Safari" (abre direto) ou copiar o link e colar no Safari
+  // na mão. Aparece em todo iPhone e também no Android dentro do WhatsApp
+  // (lá serve de reserva se o salto pro Chrome falhar); no Chrome com
+  // instalação de 1 toque fica oculto para não poluir o cartão.
+  function configurarLinkAluno(ctx) {
+    var mostrar = ehIOS() || ctx === "android-webview";
+    [["link-aluno", "link-aluno-url", "btn-copiar-link", "link-aluno-rotulo"],
+     ["link-aluno-2", "link-aluno-url-2", "btn-copiar-link-2", "link-aluno-rotulo-2"]].forEach(function (q) {
+      var caixa = $(q[0]); if (!caixa) return;
+      if (!mostrar) { caixa.classList.add("hidden"); return; }
+      $(q[1]).textContent = urlParaAbrirNoNavegador().href;
+      var rot = document.getElementById(q[3]) || caixa.querySelector(".link-aluno-rotulo");
+      if (rot) rot.textContent = ehIOS()
+        ? "Ou copia o teu link e cola no Safari:"
+        : "Ou copia o teu link e cola no Chrome:";
+      caixa.classList.remove("hidden");
+      var btn = $(q[2]);
+      if (btn && !btn.dataset.ligado) {
+        btn.dataset.ligado = "1";
+        btn.addEventListener("click", function () {
+          // Endereço recalculado no toque: se o aluno entrou pelo nome
+          // depois que o cartão foi montado, o token já está no endereço.
+          copiarLinkAluno(urlParaAbrirNoNavegador().href, btn);
+        });
+      }
+    });
+  }
+  function copiarLinkAluno(url, btn) {
+    function feito() {
+      if (!btn) return;
+      var antes = "Copiar link";
+      btn.textContent = "Link copiado ✅";
+      btn.classList.add("copiado");
+      setTimeout(function () { btn.textContent = antes; btn.classList.remove("copiado"); }, 2200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(feito, function () { copiarLinkReserva(url); feito(); });
+    } else {
+      copiarLinkReserva(url);
+      feito();
+    }
+  }
+  function copiarLinkReserva(url) {
+    // Reserva para navegadores embutidos sem a API de área de transferência.
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = url;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, url.length);
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) {}
   }
   // Endereço completo DESTE aluno (com o token), para o salto entre
   // navegadores nunca perder a identidade: o armazenamento do navegador

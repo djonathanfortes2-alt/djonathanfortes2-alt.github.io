@@ -1,4 +1,4 @@
-// App de Treinos — service worker (v5)
+// App de Treinos — service worker (v5.3)
 //
 // Papel dele: (1) tornar o app instalável de verdade no Android — sem um
 // service worker ativo o Chrome não oferece a instalação pelo botão;
@@ -8,7 +8,11 @@
 // mais novos (professor publica, aluno recebe sem reinstalar); o cache só
 // entra como reserva quando a rede falha. Envios do aluno (cargas/cadastro)
 // são POST para outro domínio e não passam por aqui.
-var CACHE = "apptreinos-v5";
+// v5.3: nome de cache NOVO a cada publicação — é ele que faz o service
+// worker antigo ser substituído (o install já chama skipWaiting e o
+// activate já chama clients.claim, então a versão nova assume na hora e a
+// página aberta recarrega pelo controllerchange).
+var CACHE = "apptreinos-v53";
 var ESSENCIAIS = [
   "./",
   "./index.html",
