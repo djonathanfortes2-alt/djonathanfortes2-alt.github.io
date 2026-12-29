@@ -254,10 +254,7 @@
     <div class="timer hidden" id="timer">
       <div class="rotulo">Descanso<span id="timer-ex"></span></div>
       <div class="tempo" id="timer-tempo">0:00</div>
-      <div class="linha-botoes" style="justify-content:center;">
-        <button class="btn-escuro" id="btn-mais30" style="margin-top:8px;width:auto;padding:12px 18px;">+30s</button>
-        <button class="btn-escuro" id="btn-pular-timer" style="margin-top:8px;width:auto;padding:12px 18px;">Pular descanso</button>
-      </div>
+      <p class="meta" style="color:#7c8aa5;font-size:13px;margin-top:4px;">Tempo definido pelo professor — é só aguardar o aviso para a próxima série.</p>
     </div>
     <div id="exercicios"></div>
     <button class="btn-azul" id="btn-concluir">Concluir treino ✅</button>
@@ -692,11 +689,10 @@
           // prepara o som do alerta e já dispara o descanso DESTE exercício.
           prepararAlerta();
           iniciarTimer(treinoAtual.exercicios[exi].nome);
-        } else {
-          pararTimer();
-          $("timer").classList.add("hidden");
-          $("timer").classList.remove("alerta");
         }
+        // Desmarcar a série NÃO mexe no cronômetro: o descanso é definido
+        // pelo professor e a contagem só termina sozinha, ao zerar (aí
+        // dispara o alerta). O aluno não tem nenhum controle sobre o tempo.
       });
     });
     atualizarProgresso();
@@ -1298,8 +1294,6 @@
   });
   $("btn-voltar").addEventListener("click", function () { pararTimer(); abrirAluno(); });
   $("btn-concluir").addEventListener("click", concluirTreino);
-  $("btn-pular-timer").addEventListener("click", function () { pararTimer(); timerFim = 0; $("timer").classList.add("hidden"); $("timer").classList.remove("alerta"); });
-  $("btn-mais30").addEventListener("click", function () { if (timerInt && timerFim) { timerFim += 30000; desenhaTimer(); } });
   $("btn-fim-voltar").addEventListener("click", abrirAluno);
   // Entrar como professor: direto para o painel, SEM pedir nome — e este
   // aparelho fica lembrado como professor (nas próximas aberturas o app já
