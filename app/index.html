@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>App de Treinos — Djonathan Fortes</title>
+<!-- Ícone oficial do App de Treinos — incluir no <head> do index.html da pasta app/ -->
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0a0e14" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="App de Treinos" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #05070d; color: #fff; min-height: 100dvh;
+    padding: 20px 16px calc(40px + env(safe-area-inset-bottom));
+    background-image: radial-gradient(130% 55% at 50% 0%, rgba(30,123,255,.18), rgba(5,7,13,0) 62%);
+    background-attachment: fixed;
+  }
+  .wrap { width: 100%; max-width: 460px; margin: 0 auto; }
+  .brand { font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: #4da3ff; font-weight: 700; text-align: center; }
+  .brand-sub { text-align: center; color: #7c8aa5; font-size: 12px; margin-top: 2px; }
+  .app-icone { display: block; margin: 16px auto 0; width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 10px 30px rgba(30,123,255,.35); }
+  h1 { font-size: 28px; margin: 14px 0 6px; text-align: center; }
+  h2 { font-size: 21px; margin: 18px 0 8px; }
+  .sub { color: #aab4c8; font-size: 15px; margin-bottom: 22px; text-align: center; line-height: 1.45; }
+  label { display: block; text-align: left; font-size: 14px; color: #aab4c8; margin: 14px 0 6px; }
+  input[type="text"], input[type="number"], input[type="tel"], input[type="email"] {
+    width: 100%; padding: 15px; font-size: 17px; border-radius: 14px;
+    border: 2px solid #22304d; background: #0d1424; color: #fff; outline: none;
+  }
+  input:focus { border-color: #1e7bff; }
+  button {
+    width: 100%; padding: 18px; font-size: 19px; font-weight: 800; border: none;
+    border-radius: 16px; cursor: pointer; margin-top: 14px;
+    transition: transform .06s ease, background .15s ease, border-color .15s ease;
+  }
+  button:active { transform: scale(.985); }
+  .btn-azul { background: #1e7bff; color: #fff; }
+  .btn-azul:active { background: #1663cc; }
+  .btn-escuro { background: #141d31; color: #fff; border: 2px solid #22304d; font-size: 16px; padding: 15px; }
+  button:disabled { opacity: .55; }
+  .sugestoes { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .sugestao {
+    background: #0d1424; border: 2px solid #22304d; color: #fff; border-radius: 14px;
+    padding: 15px; font-size: 18px; font-weight: 700; text-align: left; margin-top: 0;
+  }
+  .sugestao:active { border-color: #1e7bff; }
+  .card {
+    background: #0d1424; border: 2px solid #22304d; border-radius: 18px;
+    padding: 18px; margin-top: 16px; text-align: left;
+    box-shadow: 0 6px 20px rgba(0,0,0,.35);
+  }
+  .card.hoje { border-color: #1e7bff; }
+  .tag {
+    display: inline-block; background: #1e7bff; color: #fff; font-size: 12px; font-weight: 800;
+    padding: 4px 10px; border-radius: 999px; letter-spacing: 1px; text-transform: uppercase;
+  }
+  .tag.cinza { background: #22304d; color: #aab4c8; }
+  .card h3 { font-size: 20px; margin: 8px 0 4px; }
+  .card .meta { color: #aab4c8; font-size: 14px; line-height: 1.5; }
+  .ex-linha { padding: 12px 0; border-top: 1px solid #1a2742; }
+  .ex-linha:first-of-type { border-top: none; }
+  .ex-nome { font-size: 17px; font-weight: 700; }
+  .ex-meta { color: #aab4c8; font-size: 14px; margin-top: 2px; }
+  .video { position: relative; width: 100%; padding-top: 56.25%; border-radius: 12px; overflow: hidden; background: #000; margin: 10px 0; }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .serie {
+    display: grid; grid-template-columns: 34px 1fr 1fr 52px; gap: 8px; align-items: center; margin-top: 8px;
+  }
+  .serie .n { font-weight: 800; color: #4da3ff; text-align: center; }
+  .serie input { padding: 12px; font-size: 16px; text-align: center; }
+  .serie .feita {
+    margin-top: 0; padding: 12px 0; font-size: 18px; border-radius: 12px;
+    background: #141d31; border: 2px solid #22304d; color: #fff;
+  }
+  .serie .feita.ok { background: #1e7bff; border-color: #1e7bff; }
+  .serie-cab { display: grid; grid-template-columns: 34px 1fr 1fr 52px; gap: 8px; color: #7c8aa5; font-size: 12px; text-align: center; margin-top: 10px; }
+  .progresso { height: 12px; background: #141d31; border-radius: 999px; overflow: hidden; margin: 12px 0 4px; }
+  .progresso > div { height: 100%; background: #1e7bff; width: 0%; transition: width .3s; }
+  .timer {
+    text-align: center; padding: 16px; border: 2px solid #1e7bff; border-radius: 16px; margin-top: 14px;
+  }
+  .timer .tempo { font-size: 42px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .timer .rotulo { color: #aab4c8; font-size: 14px; }
+  .erro { color: #ff8a8a; font-size: 15px; margin-top: 14px; line-height: 1.45; text-align: center; }
+  .ok-grande { font-size: 26px; font-weight: 800; line-height: 1.35; text-align: center; margin-top: 30px; }
+  .ok-sub { color: #aab4c8; text-align: center; margin-top: 10px; line-height: 1.5; }
+  .trocar { display: inline-block; margin-top: 22px; color: #7c8aa5; font-size: 14px; background: none; border: none; width: auto; padding: 6px; font-weight: 500; }
+  .centro { text-align: center; }
+  .discreto { color: #52627d; font-size: 13px; background: none; border: none; width: auto; padding: 8px; font-weight: 500; margin-top: 26px; }
+  .hidden { display: none !important; }
+  .versao { color: #52627d; font-size: 11px; margin-top: 26px; text-align: center; }
+  .aluno-linha { padding: 10px 0; border-top: 1px solid #1a2742; font-size: 15px; line-height: 1.5; }
+  .aluno-linha:first-of-type { border-top: none; }
+  .aluno-linha .det { color: #aab4c8; font-size: 13px; }
+  .passos { text-align: left; line-height: 1.65; font-size: 15px; color: #dbe4f5; margin-top: 10px; }
+  .passos b { color: #4da3ff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">Djonathan Fortes</div>
+  <div class="brand-sub">Personal Trainer · Moinhos Fitness Ipiranga</div>
+
+  <!-- ENTRADA PELO NOME -->
+  <div id="tela-nome">
+    <img class="app-icone" src="icon-192.png" alt="App de Treinos" width="84" height="84">
+    <h1>Qual é o seu nome?</h1>
+    <p class="sub">Escreve teu nome completo para abrir teu treino. É só desta vez: este aparelho lembra de você e, nas próximas aberturas, você entra direto na sua página.</p>
+    <label for="nome">Nome completo</label>
+    <input type="text" id="nome" autocomplete="name" placeholder="Teu nome">
+    <div class="sugestoes" id="sugestoes"></div>
+    <button class="btn-azul" id="btn-entrar">Entrar</button>
+    <p class="erro hidden" id="erro-nome"></p>
+    <div class="card" id="card-instalar">
+      <h3>📲 Baixar o app</h3>
+      <p class="meta" id="instalar-texto">Instala o app na tela inicial para abrir teu treino com um toque, igual a um aplicativo.</p>
+      <button class="btn-azul" id="btn-instalar">Baixar app</button>
+    </div>
+    <div class="centro"><button class="discreto" id="btn-professor">Área do professor</button></div>
+  </div>
+
+  <!-- PÁGINA DO ALUNO -->
+  <div id="tela-aluno" class="hidden">
+    <h1 id="oi-aluno">Oi!</h1>
+    <p class="sub" id="sub-aluno">Teu treino de hoje está aqui embaixo.</p>
+    <div id="treinos"></div>
+    <div class="card hidden" id="card-instalar-2">
+      <h3>📲 Baixar o app</h3>
+      <p class="meta" id="instalar-texto-2">Instala o app na tela inicial para abrir teu treino com um toque, igual a um aplicativo.</p>
+      <button class="btn-azul" id="btn-instalar-2">Baixar app</button>
+    </div>
+    <div class="card">
+      <h3>Meus dados</h3>
+      <p class="meta">Completa teu cadastro para o professor acompanhar tua evolução.</p>
+      <label for="cad-peso">Peso (kg)</label>
+      <input type="text" id="cad-peso" inputmode="decimal" placeholder="Ex.: 72,5">
+      <label for="cad-idade">Idade</label>
+      <input type="number" id="cad-idade" inputmode="numeric" placeholder="Ex.: 30">
+      <label for="cad-altura">Altura (cm)</label>
+      <input type="number" id="cad-altura" inputmode="numeric" placeholder="Ex.: 175">
+      <label for="cad-tel">Telefone / WhatsApp</label>
+      <input type="tel" id="cad-tel" placeholder="Ex.: 51 99999-9999">
+      <label for="cad-email">E-mail</label>
+      <input type="email" id="cad-email" placeholder="Ex.: voce@email.com">
+      <button class="btn-escuro" id="btn-cadastro">Enviar meu cadastro</button>
+      <p class="erro hidden" id="erro-cadastro"></p>
+      <p class="meta hidden" id="ok-cadastro" style="color:#4da3ff;margin-top:10px;">Cadastro enviado ✅</p>
+    </div>
+    <div class="centro"><button class="trocar" id="btn-trocar">Não sou eu — trocar de aluno</button></div>
+  </div>
+
+  <!-- EXECUÇÃO DO TREINO -->
+  <div id="tela-treino" class="hidden">
+    <button class="btn-escuro" id="btn-voltar" style="width:auto;padding:10px 16px;font-size:15px;">← Voltar</button>
+    <h2 id="treino-titulo">Treino</h2>
+    <p class="meta" id="treino-meta" style="color:#aab4c8;font-size:14px;"></p>
+    <div class="progresso"><div id="barra"></div></div>
+    <p class="meta" id="progresso-texto" style="color:#aab4c8;font-size:13px;">0% concluído</p>
+    <p class="meta hidden" id="retomado" style="color:#4da3ff;font-size:14px;margin-top:6px;">Treino retomado de onde você parou ✅ — pode fechar e voltar quando quiser, fica tudo salvo neste aparelho.</p>
+    <p class="meta" style="color:#7c8aa5;font-size:13px;margin-top:6px;">Errou alguma carga? Toca no número e corrige antes de concluir, sem pressa.</p>
+    <div class="timer hidden" id="timer">
+      <div class="rotulo">Descanso</div>
+      <div class="tempo" id="timer-tempo">0:00</div>
+      <button class="btn-escuro" id="btn-pular-timer" style="margin-top:8px;">Pular descanso</button>
+    </div>
+    <div id="exercicios"></div>
+    <button class="btn-azul" id="btn-concluir">Concluir treino ✅</button>
+    <p class="erro hidden" id="erro-treino"></p>
+  </div>
+
+  <!-- PARABÉNS -->
+  <div id="tela-fim" class="hidden">
+    <p class="ok-grande">Treino concluído! 💪</p>
+    <p class="ok-sub" id="fim-resumo"></p>
+    <button class="btn-azul" id="btn-fim-voltar">Voltar para minha página</button>
+  </div>
+
+  <!-- ÁREA DO PROFESSOR (somente leitura) -->
+  <div id="tela-prof" class="hidden">
+    <button class="btn-escuro" id="btn-prof-voltar" style="width:auto;padding:10px 16px;font-size:15px;">← Voltar</button>
+    <h2>Área do professor</h2>
+    <p class="meta" style="color:#aab4c8;font-size:14px;">Somente leitura — alunos, treinos e últimas cargas dos dados publicados. As cargas que os alunos enviam pelo app chegam pelo formulário e entram aqui quando o Muse sincroniza e republica os dados.</p>
+    <div id="prof-conteudo"></div>
+  </div>
+
+  <p class="versao">App de Treinos v2 · treino montado por Djonathan Fortes</p>
+</div>
+
+<script src="dados.js"></script>
+<script>
+(function () {
+  // Canal de registros (Google Forms) — config em hidden_files/app-form.json
+  var FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeGrLwSWWF1mKqcSBcsb2-oXASRVmXqv6Wtjm6o7p1zbU1zKQ/formResponse";
+  var E = {
+    nome: "entry.16729752", tipo: "entry.534139111", exercicio: "entry.1081125902",
+    carga: "entry.1071989671", repeticoes: "entry.108657352", observacoes: "entry.2137978992"
+  };
+  var DADOS = window.APP_DADOS || { alunos: [], biblioteca: [] };
+
+  function norm(s) {
+    return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+  }
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  // localStorage protegido: em modo privado/alguns navegadores o acesso lança erro;
+  // o app nunca pode travar por causa disso.
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function mostrar(tela) {
+    ["tela-nome", "tela-aluno", "tela-treino", "tela-fim", "tela-prof"].forEach(function (t) {
+      $(t).classList.toggle("hidden", t !== tela);
+    });
+    window.scrollTo(0, 0);
+  }
+  function alunoPorNome(nome) {
+    var n = norm(nome);
+    for (var i = 0; i < DADOS.alunos.length; i++) {
+      if (norm(DADOS.alunos[i].nome) === n) return DADOS.alunos[i];
+    }
+    return null;
+  }
+  function ytId(url) {
+    var m = /[?&]v=([\w-]{6,})/.exec(url || "") || /youtu\.be\/([\w-]{6,})/.exec(url || "");
+    return m ? m[1] : "";
+  }
+
+  // ---------- Fila de registros com reenvio (padrão da página de presença) ----------
+  function fila() {
+    try { return JSON.parse(lsGet("apptreinos_fila") || "[]"); } catch (e) { return []; }
+  }
+  function salvarFila(f) { lsSet("apptreinos_fila", JSON.stringify(f)); }
+  function montarCorpo(r) {
+    var d = new URLSearchParams();
+    d.set(E.nome, r.nome); d.set(E.tipo, r.tipo);
+    d.set(E.exercicio, r.exercicio || ""); d.set(E.carga, r.carga || "");
+    d.set(E.repeticoes, r.repeticoes || ""); d.set(E.observacoes, r.observacoes || "");
+    return d.toString();
+  }
+  function enviarUm(r) {
+    var corpo = montarCorpo(r);
+    try {
+      if (navigator.sendBeacon) navigator.sendBeacon(FORM, new Blob([corpo], { type: "application/x-www-form-urlencoded;charset=UTF-8" }));
+    } catch (e) {}
+    return fetch(FORM, {
+      method: "POST", mode: "no-cors", keepalive: true, cache: "no-store",
+      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: corpo
+    }).then(function () { return true; }).catch(function () { return false; });
+  }
+  function processarFila() {
+    var f = fila();
+    if (!f.length) return;
+    var r = f[0];
+    enviarUm(r).then(function (ok) {
+      if (ok) { var f2 = fila().filter(function (x) { return x.id !== r.id; }); salvarFila(f2); processarFila(); }
+    });
+    // Reenvios de segurança da mesma leva (duplicidade é ignorada na sincronização pelo registro:<id>)
+    setTimeout(function () { enviarUm(r); }, 3000);
+    setTimeout(function () { enviarUm(r); }, 10000);
+  }
+  function enfileirar(r) {
+    r.id = r.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+    if (r.observacoes && r.observacoes.indexOf("registro:") === -1) r.observacoes += " registro:" + r.id;
+    if (!r.observacoes) r.observacoes = "registro:" + r.id;
+    var f = fila(); f.push(r); salvarFila(f);
+    processarFila();
+  }
+  window.addEventListener("online", processarFila);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") processarFila();
+  });
+
+  // ---------- Entrada pelo nome ----------
+  var alunoAtual = null;
+  function sugestoes() {
+    var v = norm($("nome").value);
+    var box = $("sugestoes");
+    box.innerHTML = "";
+    if (!v) return;
+    DADOS.alunos.forEach(function (a) {
+      if (norm(a.nome).indexOf(v) !== -1 && norm(a.nome) !== v) {
+        var b = document.createElement("button");
+        b.className = "sugestao"; b.textContent = a.nome;
+        b.addEventListener("click", function () { entrar(a.nome); });
+        box.appendChild(b);
+      }
+    });
+  }
+  function entrar(nome) {
+    var a = alunoPorNome(nome);
+    if (!a) {
+      // Facilidade: se o que foi digitado combina com um único aluno, entra nele direto.
+      var n = norm(nome), candidatos = [];
+      if (n) DADOS.alunos.forEach(function (x) { if (norm(x.nome).indexOf(n) !== -1) candidatos.push(x); });
+      if (candidatos.length === 1) a = candidatos[0];
+    }
+    var erro = $("erro-nome");
+    if (!a) {
+      erro.textContent = "Não achei esse nome. Confere a escrita ou toca no teu nome na lista que aparece.";
+      erro.classList.remove("hidden");
+      return;
+    }
+    erro.classList.add("hidden");
+    alunoAtual = a;
+    lsSet("apptreinos_aluno", a.nome);
+    abrirAluno();
+  }
+
+  // ---------- Página do aluno ----------
+  var DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+  function treinoDeHoje(a) {
+    var hoje = norm(DIAS[new Date().getDay()]);
+    for (var i = 0; i < a.treinos.length; i++) {
+      var dia = norm(a.treinos[i].dia || "");
+      if (!dia) return i; // treino sem dia marcado vale para hoje
+      if (dia.indexOf(hoje) !== -1) return i;
+    }
+    return -1; // hoje não tem treino: nenhum cartão ganha o selo "Treino de hoje"
+  }
+  function abrirAluno() {
+    var a = alunoAtual;
+    $("oi-aluno").textContent = "Oi, " + a.nome.split(/\s+/)[0] + "!";
+    var cont = $("treinos");
+    cont.innerHTML = "";
+    if (!a.treinos.length) {
+      $("sub-aluno").textContent = "Teu professor ainda não publicou um treino aqui. Qualquer coisa, chama ele no WhatsApp.";
+      var vazio = document.createElement("div");
+      vazio.className = "card";
+      vazio.innerHTML = "<h3>Sem treino publicado ainda</h3><p class='meta'>Assim que o professor montar teu treino, ele aparece aqui.</p>";
+      cont.appendChild(vazio);
+    } else {
+      var idxHoje = treinoDeHoje(a);
+      $("sub-aluno").textContent = idxHoje >= 0
+        ? "Teu treino de hoje está em destaque. Bom treino! 💪"
+        : "Hoje não tem treino marcado pra você. Descansa bem — teus treinos estão aqui embaixo. 💪";
+      a.treinos.forEach(function (t, idx) {
+        var card = document.createElement("div");
+        card.className = "card" + (idx === idxHoje ? " hoje" : "");
+        var exs = t.exercicios.map(function (e) {
+          return "<div class='ex-linha'><div class='ex-nome'>" + esc(e.nome) + "</div><div class='ex-meta'>" +
+            esc(e.series) + " séries × " + esc(e.reps) + " reps · descanso " + esc(e.descanso) + "</div></div>";
+        }).join("");
+        var selo = idx === idxHoje ? "<span class='tag'>Treino de hoje</span>"
+          : (t.dia ? "<span class='tag cinza'>" + esc(t.dia) + "</span>" : "");
+        card.innerHTML = selo + "<h3>" + esc(t.titulo) + "</h3>" + exs +
+          "<button class='btn-azul' data-treino='" + idx + "'>Treinar agora ▶</button>";
+        cont.appendChild(card);
+      });
+      cont.querySelectorAll("[data-treino]").forEach(function (b) {
+        b.addEventListener("click", function () { abrirTreino(parseInt(b.getAttribute("data-treino"), 10)); });
+      });
+    }
+    // Cadastro já enviado neste aparelho volta preenchido (o aluno confere e só muda o que precisar)
+    try {
+      var cad = JSON.parse(lsGet("apptreinos_cadastro_" + norm(a.nome)) || "null");
+      if (cad) {
+        $("cad-peso").value = cad.peso || ""; $("cad-idade").value = cad.idade || "";
+        $("cad-altura").value = cad.altura || ""; $("cad-tel").value = cad.tel || ""; $("cad-email").value = cad.email || "";
+      }
+    } catch (e) {}
+    mostrar("tela-aluno");
+  }
+
+  // ---------- Execução do treino ----------
+  var treinoAtual = null, treinoIdx = -1, estado = null, timerInt = null;
+  function chaveExec() { return "apptreinos_exec_" + norm(alunoAtual.nome); }
+  function chaveCargas() { return "apptreinos_cargas_" + norm(alunoAtual.nome); }
+  function ultimasCargas() {
+    try { return JSON.parse(lsGet(chaveCargas()) || "{}"); } catch (e) { return {}; }
+  }
+  function segundosDescanso(txt) {
+    var m = /(\d+)\s*min/.exec(txt || "");
+    if (m) return parseInt(m[1], 10) * 60;
+    m = /(\d+)/.exec(txt || "");
+    return m ? parseInt(m[1], 10) : 60;
+  }
+  function abrirTreino(idx) {
+    treinoIdx = idx;
+    treinoAtual = alunoAtual.treinos[idx];
+    var salvo = null;
+    try { salvo = JSON.parse(lsGet(chaveExec()) || "null"); } catch (e) {}
+    var retomou = false;
+    if (salvo && salvo.treinoIdx === idx && salvo.series && salvo.series.length === treinoAtual.exercicios.length) {
+      estado = salvo;
+      retomou = estado.series.some(function (arr) { return arr.some(function (s) { return s.feita; }); });
+    } else {
+      var ult = ultimasCargas();
+      estado = { treinoIdx: idx, inicio: Date.now(), series: [] };
+      treinoAtual.exercicios.forEach(function (e) {
+        var arr = [];
+        for (var s = 0; s < e.series; s++) {
+          arr.push({ carga: (ult[e.nome] && ult[e.nome].carga) || "", reps: (ult[e.nome] && ult[e.nome].reps) || e.reps, feita: false });
+        }
+        estado.series.push(arr);
+      });
+      salvarExec();
+    }
+    renderTreino();
+    $("retomado").classList.toggle("hidden", !retomou);
+    mostrar("tela-treino");
+  }
+  function salvarExec() { lsSet(chaveExec(), JSON.stringify(estado)); }
+  function renderTreino() {
+    $("treino-titulo").textContent = treinoAtual.titulo;
+    $("treino-meta").textContent = (treinoAtual.dia || "") + (treinoAtual.nota ? " · " + treinoAtual.nota : "");
+    var cont = $("exercicios");
+    cont.innerHTML = "";
+    treinoAtual.exercicios.forEach(function (e, exi) {
+      var card = document.createElement("div");
+      card.className = "card";
+      var id = ytId(e.video);
+      var html = "<h3>" + esc(e.nome) + "</h3><p class='meta'>" + esc(e.series) + " séries × " + esc(e.reps) + " reps · descanso " + esc(e.descanso) + (e.obs ? " · " + esc(e.obs) : "") + "</p>";
+      if (id) {
+        html += "<div class='video'><iframe src='https://www.youtube-nocookie.com/embed/" + id + "' title='Vídeo do exercício' allow='accelerometer; encrypted-media; picture-in-picture' allowfullscreen loading='lazy'></iframe></div>" +
+          "<p class='meta' style='font-size:13px;'>O vídeo não abriu? <a href='https://www.youtube.com/watch?v=" + id + "' target='_blank' rel='noopener' style='color:#4da3ff;'>Toca aqui para ver no YouTube</a></p>";
+      } else if (e.video) {
+        html += "<p class='meta'>Vídeo indisponível no momento — qualquer dúvida na execução, chama o professor.</p>";
+      }
+      html += "<div class='serie-cab'><div>Série</div><div>Carga (kg)</div><div>Reps</div><div>Feita</div></div>";
+      estado.series[exi].forEach(function (s, i) {
+        html += "<div class='serie'><div class='n'>" + (i + 1) + "</div>" +
+          "<input type='text' inputmode='decimal' data-exi='" + exi + "' data-i='" + i + "' data-campo='carga' value='" + esc(s.carga) + "' placeholder='kg'>" +
+          "<input type='text' inputmode='numeric' data-exi='" + exi + "' data-i='" + i + "' data-campo='reps' value='" + esc(s.reps) + "' placeholder='reps'>" +
+          "<button class='feita" + (s.feita ? " ok" : "") + "' data-exi='" + exi + "' data-i='" + i + "'>" + (s.feita ? "✓" : "○") + "</button></div>";
+      });
+      card.innerHTML = html;
+      cont.appendChild(card);
+    });
+    cont.querySelectorAll("input[data-exi]").forEach(function (inp) {
+      // "input" (a cada tecla) em vez de "change": a carga digitada nunca se perde,
+      // mesmo se o aluno tocar em Concluir sem sair do campo.
+      inp.addEventListener("input", function () {
+        var exi = parseInt(inp.getAttribute("data-exi"), 10), i = parseInt(inp.getAttribute("data-i"), 10);
+        estado.series[exi][i][inp.getAttribute("data-campo")] = inp.value.trim();
+        salvarExec();
+      });
+    });
+    cont.querySelectorAll("button.feita").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var exi = parseInt(b.getAttribute("data-exi"), 10), i = parseInt(b.getAttribute("data-i"), 10);
+        var s = estado.series[exi][i];
+        s.feita = !s.feita;
+        salvarExec();
+        // Atualiza só o botão e o progresso — NUNCA renderiza a tela de novo,
+        // senão os vídeos do YouTube recarregam a cada série marcada.
+        b.classList.toggle("ok", s.feita);
+        b.textContent = s.feita ? "✓" : "○";
+        atualizarProgresso();
+        if (s.feita) iniciarTimer(treinoAtual.exercicios[exi].nome);
+      });
+    });
+    atualizarProgresso();
+  }
+  function atualizarProgresso() {
+    var total = 0, feitas = 0;
+    estado.series.forEach(function (arr) {
+      arr.forEach(function (s) { total++; if (s.feita) feitas++; });
+    });
+    var pct = total ? Math.round(feitas / total * 100) : 0;
+    $("barra").style.width = pct + "%";
+    $("progresso-texto").textContent = pct + "% concluído · " + feitas + " de " + total + " séries";
+  }
+  function iniciarTimer(nomeEx) {
+    var ex = null;
+    treinoAtual.exercicios.forEach(function (e) { if (e.nome === nomeEx) ex = e; });
+    // Conta pelo relógio (instante final), não por decremento: continua certo
+    // mesmo se a tela bloquear ou o navegador pausar o temporizador.
+    var fim = Date.now() + segundosDescanso(ex ? ex.descanso : "60s") * 1000;
+    pararTimer();
+    $("timer").classList.remove("hidden");
+    function desenha() {
+      var seg = Math.max(0, Math.round((fim - Date.now()) / 1000));
+      $("timer-tempo").textContent = Math.floor(seg / 60) + ":" + ("0" + (seg % 60)).slice(-2);
+      return seg;
+    }
+    desenha();
+    timerInt = setInterval(function () {
+      if (desenha() <= 0) {
+        pararTimer();
+        $("timer-tempo").textContent = "Pode ir! 💪";
+        try { navigator.vibrate && navigator.vibrate(300); } catch (e) {}
+        setTimeout(function () { $("timer").classList.add("hidden"); }, 2500);
+      }
+    }, 250);
+  }
+  function pararTimer() { if (timerInt) { clearInterval(timerInt); timerInt = null; } }
+
+  function concluirTreino() {
+    var feitasTotal = 0, resumo = [];
+    treinoAtual.exercicios.forEach(function (e, exi) {
+      var series = estado.series[exi];
+      var feitas = series.filter(function (s) { return s.feita; });
+      feitasTotal += feitas.length;
+      if (feitas.length) {
+        var maior = feitas.reduce(function (m, s) { return Math.max(m, parseFloat(String(s.carga).replace(",", ".")) || 0); }, 0);
+        var repsTop = "";
+        feitas.forEach(function (s) { if ((parseFloat(String(s.carga).replace(",", ".")) || 0) === maior) repsTop = s.reps; });
+        var det = series.map(function (s, i) { return (i + 1) + ": " + (s.carga || "0") + "kg x " + (s.reps || "-") + (s.feita ? " ✓" : " (não feita)"); }).join(", ");
+        enfileirar({
+          nome: alunoAtual.nome, tipo: "carga", exercicio: e.nome,
+          carga: maior ? String(maior).replace(".", ",") : "", repeticoes: repsTop || "",
+          observacoes: "treino: " + treinoAtual.titulo + "; séries: " + det + ";"
+        });
+        var ult = ultimasCargas();
+        ult[e.nome] = { carga: maior ? String(maior).replace(".", ",") : "", reps: repsTop || "", quando: new Date().toISOString() };
+        lsSet(chaveCargas(), JSON.stringify(ult));
+        resumo.push(esc(e.nome) + " — " + feitas.length + " séries" + (maior ? ", até " + esc(String(maior).replace(".", ",")) + " kg" : ""));
+      }
+    });
+    if (!feitasTotal) {
+      var erro = $("erro-treino");
+      erro.textContent = "Marca pelo menos uma série como feita (toca no círculo ao lado da série) antes de concluir.";
+      erro.classList.remove("hidden");
+      return;
+    }
+    $("erro-treino").classList.add("hidden");
+    lsDel(chaveExec());
+    pararTimer();
+    var min = Math.round((Date.now() - (estado.inicio || Date.now())) / 60000);
+    var tempoTxt = (min >= 1 && min <= 240) ? " Tempo de treino: " + min + " min." : "";
+    var envioTxt = navigator.onLine === false
+      ? "Você está sem internet agora: suas cargas ficaram guardadas neste aparelho e serão enviadas sozinhas assim que a internet voltar. ✅"
+      : "As cargas já foram enviadas para o professor. ✅";
+    $("fim-resumo").innerHTML = resumo.join("<br>") + "<br><br>" + tempoTxt + " " + envioTxt;
+    mostrar("tela-fim");
+  }
+
+  // ---------- Cadastro do aluno ----------
+  $("btn-cadastro").addEventListener("click", function () {
+    var partes = [];
+    var peso = $("cad-peso").value.trim(), idade = $("cad-idade").value.trim(),
+        altura = $("cad-altura").value.trim(), tel = $("cad-tel").value.trim(), email = $("cad-email").value.trim();
+    if (peso) partes.push("peso: " + peso + " kg");
+    if (idade) partes.push("idade: " + idade);
+    if (altura) partes.push("altura: " + altura + " cm");
+    if (tel) partes.push("telefone: " + tel);
+    if (email) partes.push("email: " + email);
+    var erro = $("erro-cadastro");
+    if (!partes.length) {
+      erro.textContent = "Preenche pelo menos um campo para enviar.";
+      erro.classList.remove("hidden");
+      return;
+    }
+    erro.classList.add("hidden");
+    enfileirar({ nome: alunoAtual.nome, tipo: "cadastro", exercicio: "", carga: "", repeticoes: "", observacoes: partes.join("; ") + ";" });
+    // Guarda neste aparelho para o aluno não precisar redigitar se voltar à tela
+    lsSet("apptreinos_cadastro_" + norm(alunoAtual.nome), JSON.stringify({ peso: peso, idade: idade, altura: altura, tel: tel, email: email }));
+    $("ok-cadastro").classList.remove("hidden");
+  });
+
+  // ---------- Área do professor (somente leitura) ----------
+  function abrirProf() {
+    var cont = $("prof-conteudo");
+    var html = "<div class='card'><h3>Alunos (" + DADOS.alunos.length + ")</h3>";
+    DADOS.alunos.forEach(function (a) {
+      var det = a.treinos.length ? a.treinos.map(function (t) { return esc(t.titulo) + " (" + esc(t.dia || "sem dia") + ", " + t.exercicios.length + " exercícios)"; }).join("; ") : "sem treino publicado";
+      var cargas = (a.ultimasCargas || []).map(function (c) { return esc(c.exercicio) + ": " + esc(c.carga) + " kg"; }).join("; ");
+      html += "<div class='aluno-linha'><strong>" + esc(a.nome) + "</strong><div class='det'>" + det + (cargas ? "<br>Últimas cargas: " + cargas : "") + "</div></div>";
+    });
+    html += "</div><div class='card'><h3>Biblioteca (" + DADOS.biblioteca.length + " exercícios)</h3>";
+    var grupos = {};
+    DADOS.biblioteca.forEach(function (e) { (grupos[e.grupo] = grupos[e.grupo] || []).push(e); });
+    Object.keys(grupos).sort().forEach(function (g) {
+      html += "<div class='aluno-linha'><strong>" + esc(g) + "</strong><div class='det'>" +
+        grupos[g].map(function (e) { return esc(e.nome) + (e.video ? " 🎥" : ""); }).join(" · ") + "</div></div>";
+    });
+    html += "</div>";
+    cont.innerHTML = html;
+    mostrar("tela-prof");
+  }
+
+  // ---------- Instalação (PWA) ----------
+  var promptInstalar = null;
+  window.addEventListener("beforeinstallprompt", function (ev) {
+    ev.preventDefault(); promptInstalar = ev;
+  });
+  function jaInstalado() {
+    return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  }
+  function esconderInstalar() {
+    $("card-instalar").classList.add("hidden");
+    $("card-instalar-2").classList.add("hidden");
+  }
+  if (jaInstalado()) {
+    esconderInstalar();
+  } else {
+    // O cartão também aparece na página do aluno: quem já entrou uma vez é
+    // lembrado pelo aparelho e nunca mais passa pela tela do nome.
+    $("card-instalar-2").classList.remove("hidden");
+  }
+  window.addEventListener("appinstalled", esconderInstalar);
+  function ehIOS() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+  function ehSafariIOS() {
+    var ua = navigator.userAgent;
+    return ehIOS() && /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
+  }
+  function ehWebview() {
+    // Navegador embutido (WhatsApp, Instagram etc.): não instala app.
+    return /instagram|fbav|fban|whatsapp/i.test(navigator.userAgent);
+  }
+  function aoClicarInstalar(elTexto) {
+    if (promptInstalar) {
+      // Android/Chrome: prompt nativo de instalação
+      promptInstalar.prompt();
+      promptInstalar.userChoice.then(function (escolha) {
+        promptInstalar = null;
+        if (escolha && escolha.outcome === "accepted") esconderInstalar();
+      });
+      return;
+    }
+    // Sem prompt nativo: mostra SÓ o caminho do aparelho da pessoa, um toque por vez.
+    elTexto.className = "passos";
+    if (ehIOS() && !ehSafariIOS()) {
+      elTexto.innerHTML = "Este navegador não instala o app.<br><b>1.</b> Abre este mesmo link no <b>Safari</b>.<br><b>2.</b> Toca em <b>Baixar app</b> de novo.";
+    } else if (ehIOS()) {
+      elTexto.innerHTML = "<b>1.</b> Toca em <b>Compartilhar</b> (o quadradinho com a seta pra cima, na barra do Safari).<br><b>2.</b> Toca em <b>“Adicionar à Tela de Início”</b>.<br><b>3.</b> Toca em <b>“Adicionar”</b>. Pronto: o app fica na tua tela inicial, com o nome <b>App de Treinos</b>.";
+    } else if (ehWebview()) {
+      elTexto.innerHTML = "Este navegador não instala o app.<br><b>1.</b> Abre este mesmo link no <b>Chrome</b>.<br><b>2.</b> Toca em <b>Baixar app</b> de novo.";
+    } else {
+      elTexto.innerHTML = "<b>1.</b> Toca no menu <b>⋮</b> do navegador.<br><b>2.</b> Toca em <b>“Instalar app”</b> (ou “Adicionar à tela inicial”).<br><b>3.</b> Confirma em <b>“Instalar”</b>. Pronto: o app fica na tua tela inicial.";
+    }
+  }
+  $("btn-instalar").addEventListener("click", function () { aoClicarInstalar($("instalar-texto")); });
+  $("btn-instalar-2").addEventListener("click", function () { aoClicarInstalar($("instalar-texto-2")); });
+
+  // ---------- Ligações ----------
+  $("nome").addEventListener("input", sugestoes);
+  $("nome").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btn-entrar").click(); });
+  $("btn-entrar").addEventListener("click", function () { entrar($("nome").value); });
+  $("btn-trocar").addEventListener("click", function () {
+    alunoAtual = null;
+    lsDel("apptreinos_aluno");
+    $("nome").value = ""; $("sugestoes").innerHTML = "";
+    mostrar("tela-nome");
+  });
+  $("btn-voltar").addEventListener("click", function () { pararTimer(); abrirAluno(); });
+  $("btn-concluir").addEventListener("click", concluirTreino);
+  $("btn-pular-timer").addEventListener("click", function () { pararTimer(); $("timer").classList.add("hidden"); });
+  $("btn-fim-voltar").addEventListener("click", abrirAluno);
+  $("btn-professor").addEventListener("click", function () {
+    var nome = prompt("Área do professor — digite seu nome:");
+    if (nome && norm(nome) === "djonathan") abrirProf();
+  });
+  $("btn-prof-voltar").addEventListener("click", function () { mostrar("tela-nome"); });
+
+  // ---------- Início ----------
+  processarFila();
+  var lembrado = lsGet("apptreinos_aluno");
+  if (lembrado && alunoPorNome(lembrado)) {
+    alunoAtual = alunoPorNome(lembrado);
+    abrirAluno();
+  } else {
+    mostrar("tela-nome");
+  }
+})();
+</script>
+</body>
+</html>
