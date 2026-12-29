@@ -179,7 +179,14 @@ window.APP_DADOS = {
      ]
     }
    ],
-   "ultimasCargas": []
+   "ultimasCargas": [
+    {
+     "exercicio": "Supino reto com barra",
+     "carga": "42,5",
+     "repeticoes": "10",
+     "quando": "2026-12-29"
+    }
+   ]
   }
  ],
  "biblioteca": [
