@@ -104,9 +104,18 @@
   .progresso > div { height: 100%; background: #1e7bff; width: 0%; transition: width .3s; }
   .timer {
     text-align: center; padding: 16px; border: 2px solid #1e7bff; border-radius: 16px; margin-top: 14px;
+    position: sticky; top: calc(8px + env(safe-area-inset-top)); z-index: 30;
+    background: #0d1424; box-shadow: 0 12px 30px rgba(0,0,0,.55);
   }
   .timer .tempo { font-size: 42px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .timer .rotulo { color: #aab4c8; font-size: 14px; }
+  .timer.alerta { border-color: #35d07f; animation: piscaAlerta .45s ease-in-out 6 alternate; }
+  @keyframes piscaAlerta { from { background: #0d1424; } to { background: #14532d; } }
+  /* Reps na visão do aluno: valor fixo do professor, sem edição */
+  .serie .reps-fixa {
+    padding: 12px; font-size: 16px; text-align: center; font-weight: 700; color: #aab4c8;
+    background: #0a1120; border: 2px dashed #22304d; border-radius: 14px;
+  }
   .erro { color: #ff8a8a; font-size: 15px; margin-top: 14px; line-height: 1.45; text-align: center; }
   .ok-grande { font-size: 26px; font-weight: 800; line-height: 1.35; text-align: center; margin-top: 30px; }
   .ok-sub { color: #aab4c8; text-align: center; margin-top: 10px; line-height: 1.5; }
@@ -243,9 +252,12 @@
     <p class="meta hidden" id="retomado" style="color:#4da3ff;font-size:14px;margin-top:6px;">Treino retomado de onde você parou ✅ — pode fechar e voltar quando quiser, fica tudo salvo neste aparelho.</p>
     <p class="meta" style="color:#7c8aa5;font-size:13px;margin-top:6px;">Errou alguma carga? Toca no número e corrige antes de concluir, sem pressa.</p>
     <div class="timer hidden" id="timer">
-      <div class="rotulo">Descanso</div>
+      <div class="rotulo">Descanso<span id="timer-ex"></span></div>
       <div class="tempo" id="timer-tempo">0:00</div>
-      <button class="btn-escuro" id="btn-pular-timer" style="margin-top:8px;">Pular descanso</button>
+      <div class="linha-botoes" style="justify-content:center;">
+        <button class="btn-escuro" id="btn-mais30" style="margin-top:8px;width:auto;padding:12px 18px;">+30s</button>
+        <button class="btn-escuro" id="btn-pular-timer" style="margin-top:8px;width:auto;padding:12px 18px;">Pular descanso</button>
+      </div>
     </div>
     <div id="exercicios"></div>
     <button class="btn-azul" id="btn-concluir">Concluir treino ✅</button>
@@ -618,6 +630,12 @@
       });
       salvarExec();
     }
+    // Séries e repetições são do PROFESSOR: o aluno nunca edita. Mesmo num
+    // treino retomado de uma versão antiga, as reps exibidas e registradas
+    // são sempre as do treino atual — o aluno só preenche a carga.
+    treinoAtual.exercicios.forEach(function (e, exi) {
+      (estado.series[exi] || []).forEach(function (s) { s.reps = e.reps; });
+    });
     renderTreino();
     $("retomado").classList.toggle("hidden", !retomou);
     mostrar("tela-treino");
@@ -639,11 +657,11 @@
       } else if (e.video) {
         html += "<p class='meta'>Vídeo indisponível no momento — qualquer dúvida na execução, chama o professor.</p>";
       }
-      html += "<div class='serie-cab'><div>Série</div><div>Carga (kg)</div><div>Reps</div><div>Feita</div></div>";
+      html += "<div class='serie-cab'><div>Série</div><div>Carga (kg)</div><div>Reps (meta)</div><div>Feita</div></div>";
       estado.series[exi].forEach(function (s, i) {
         html += "<div class='serie'><div class='n'>" + (i + 1) + "</div>" +
           "<input type='text' inputmode='decimal' data-exi='" + exi + "' data-i='" + i + "' data-campo='carga' value='" + esc(s.carga) + "' placeholder='kg'>" +
-          "<input type='text' inputmode='numeric' data-exi='" + exi + "' data-i='" + i + "' data-campo='reps' value='" + esc(s.reps) + "' placeholder='reps'>" +
+          "<div class='reps-fixa' title='Repetições definidas pelo professor'>" + esc(s.reps) + "</div>" +
           "<button class='feita" + (s.feita ? " ok" : "") + "' data-exi='" + exi + "' data-i='" + i + "'>" + (s.feita ? "✓" : "○") + "</button></div>";
       });
       card.innerHTML = html;
@@ -669,7 +687,16 @@
         b.classList.toggle("ok", s.feita);
         b.textContent = s.feita ? "✓" : "○";
         atualizarProgresso();
-        if (s.feita) iniciarTimer(treinoAtual.exercicios[exi].nome);
+        if (s.feita) {
+          // O toque no ✓ é o gesto que libera áudio/vibração no aparelho:
+          // prepara o som do alerta e já dispara o descanso DESTE exercício.
+          prepararAlerta();
+          iniciarTimer(treinoAtual.exercicios[exi].nome);
+        } else {
+          pararTimer();
+          $("timer").classList.add("hidden");
+          $("timer").classList.remove("alerta");
+        }
       });
     });
     atualizarProgresso();
@@ -683,30 +710,90 @@
     $("barra").style.width = pct + "%";
     $("progresso-texto").textContent = pct + "% concluído · " + feitas + " de " + total + " séries";
   }
+  // ---------- Cronômetro de descanso + alerta ----------
+  var timerFim = 0, audioCtx = null;
+  function desenhaTimer() {
+    var seg = Math.max(0, Math.round((timerFim - Date.now()) / 1000));
+    $("timer-tempo").textContent = Math.floor(seg / 60) + ":" + ("0" + (seg % 60)).slice(-2);
+    return seg;
+  }
   function iniciarTimer(nomeEx) {
     var ex = null;
     treinoAtual.exercicios.forEach(function (e) { if (e.nome === nomeEx) ex = e; });
     // Conta pelo relógio (instante final), não por decremento: continua certo
     // mesmo se a tela bloquear ou o navegador pausar o temporizador.
-    var fim = Date.now() + segundosDescanso(ex ? ex.descanso : "60s") * 1000;
+    timerFim = Date.now() + segundosDescanso(ex ? ex.descanso : "60s") * 1000;
     pararTimer();
-    $("timer").classList.remove("hidden");
-    function desenha() {
-      var seg = Math.max(0, Math.round((fim - Date.now()) / 1000));
-      $("timer-tempo").textContent = Math.floor(seg / 60) + ":" + ("0" + (seg % 60)).slice(-2);
-      return seg;
-    }
-    desenha();
-    timerInt = setInterval(function () {
-      if (desenha() <= 0) {
-        pararTimer();
-        $("timer-tempo").textContent = "Pode ir! 💪";
-        try { navigator.vibrate && navigator.vibrate(300); } catch (e) {}
-        setTimeout(function () { $("timer").classList.add("hidden"); }, 2500);
-      }
-    }, 250);
+    var box = $("timer");
+    box.classList.remove("hidden");
+    box.classList.remove("alerta");
+    $("timer-ex").textContent = nomeEx ? " — " + nomeEx : "";
+    desenhaTimer();
+    timerInt = setInterval(function () { if (desenhaTimer() <= 0) fimDoDescanso(); }, 250);
   }
   function pararTimer() { if (timerInt) { clearInterval(timerInt); timerInt = null; } }
+  function fimDoDescanso() {
+    pararTimer();
+    $("timer-tempo").textContent = "Pode ir! 💪";
+    $("timer").classList.add("alerta");
+    try { navigator.vibrate && navigator.vibrate([220, 90, 220, 90, 420]); } catch (e) {}
+    tocarSomAlerta();
+    avisarDescansoAcabou();
+    setTimeout(function () { $("timer").classList.add("hidden"); $("timer").classList.remove("alerta"); }, 4000);
+  }
+  // O primeiro toque numa série feita é o gesto que destrava som e
+  // notificação no aparelho — prepara os dois ali, uma vez só, sem telas.
+  function prepararAlerta() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) {}
+    try {
+      if ("Notification" in window && Notification.permission === "default" && !lsGet("apptreinos_notif_pedida")) {
+        lsSet("apptreinos_notif_pedida", "1");
+        Notification.requestPermission().catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function tocarSomAlerta() {
+    try {
+      if (!audioCtx) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t0 = audioCtx.currentTime;
+      [0, 0.22, 0.44].forEach(function (dt, i) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.value = i === 2 ? 1318 : 988;
+        g.gain.setValueAtTime(0.0001, t0 + dt);
+        g.gain.exponentialRampToValueAtTime(0.5, t0 + dt + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.18);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0 + dt); o.stop(t0 + dt + 0.2);
+      });
+    } catch (e) {}
+  }
+  // Melhor esforço com o app fora da tela: se a aba/app não está visível e a
+  // permissão foi dada, avisa pela notificação do sistema (via service
+  // worker no Android; no iPhone vale para o app instalado, iOS 16.4+).
+  // Com o app aberto, som + vibração + pisca já cuidam do aviso.
+  function avisarDescansoAcabou() {
+    try {
+      if (!document.hidden) return;
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      var opcoes = {
+        body: "Descanso acabou — pode começar a próxima série! 💪",
+        icon: "icon-192.png", badge: "icon-192.png",
+        vibrate: [220, 90, 220, 90, 420], tag: "descanso-treino"
+      };
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.ready.then(function (reg) {
+          if (reg && reg.showNotification) reg.showNotification("⏰ Pode ir!", opcoes);
+        }).catch(function () {});
+      } else {
+        new Notification("⏰ Pode ir!", opcoes);
+      }
+    } catch (e) {}
+  }
 
   function concluirTreino() {
     var feitasTotal = 0, resumo = [];
@@ -1211,7 +1298,8 @@
   });
   $("btn-voltar").addEventListener("click", function () { pararTimer(); abrirAluno(); });
   $("btn-concluir").addEventListener("click", concluirTreino);
-  $("btn-pular-timer").addEventListener("click", function () { pararTimer(); $("timer").classList.add("hidden"); });
+  $("btn-pular-timer").addEventListener("click", function () { pararTimer(); timerFim = 0; $("timer").classList.add("hidden"); $("timer").classList.remove("alerta"); });
+  $("btn-mais30").addEventListener("click", function () { if (timerInt && timerFim) { timerFim += 30000; desenhaTimer(); } });
   $("btn-fim-voltar").addEventListener("click", abrirAluno);
   // Entrar como professor: direto para o painel, SEM pedir nome — e este
   // aparelho fica lembrado como professor (nas próximas aberturas o app já
