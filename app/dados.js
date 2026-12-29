@@ -157,36 +157,6 @@ window.APP_DADOS = {
    "token": "nzxzrc2cqw",
    "treinos": [],
    "ultimasCargas": []
-  },
-  {
-   "nome": "Aluno Teste V4",
-   "whatsapp": "5551999999999",
-   "token": "v4testex9k",
-   "treinos": [
-    {
-     "titulo": "Treino A — Teste V4",
-     "dia": "Segunda",
-     "nota": "Treino temporário da validação da v4.",
-     "exercicios": [
-      {
-       "nome": "Supino reto com barra",
-       "series": 2,
-       "reps": "8-10",
-       "descanso": "60s",
-       "obs": "",
-       "video": "https://www.youtube.com/watch?v=EZMYCLKuGow"
-      }
-     ]
-    }
-   ],
-   "ultimasCargas": [
-    {
-     "exercicio": "Supino reto com barra",
-     "carga": "42,5",
-     "repeticoes": "10",
-     "quando": "2026-12-29"
-    }
-   ]
   }
  ],
  "biblioteca": [
