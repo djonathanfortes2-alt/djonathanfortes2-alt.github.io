@@ -58,105 +58,135 @@ window.APP_DADOS = {
      "repeticoes": "8-10",
      "quando": "2026-12-29"
     }
-   ]
+   ],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Bruna",
    "whatsapp": "5551985220737",
    "token": "jwatbufct3",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Cindy",
    "whatsapp": "5551993662044",
    "token": "42tmca4tda",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Fe",
    "whatsapp": "5551992928451",
    "token": "wghpcme22q",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Flavio",
    "whatsapp": "5551993735107",
    "token": "t4aahu4rgv",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Grazi",
    "whatsapp": "5551981450115",
    "token": "n5bm5pggdt",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Ju",
    "whatsapp": "5551999034001",
    "token": "xfwz92hmqc",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Letícia",
    "whatsapp": "5551996431102",
    "token": "yumn244yab",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Luh",
    "whatsapp": "5551986282801",
    "token": "t8bshp9qu2",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Pedro",
    "whatsapp": "5551981843344",
    "token": "b44dn32k33",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Rafael",
    "whatsapp": "5551996524162",
    "token": "jdvz75fnbw",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Ro",
    "whatsapp": "5551998124629",
    "token": "hxrvn36797",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Rosane",
    "whatsapp": "5551998124629",
    "token": "evjpny4p25",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Sandro",
    "whatsapp": "5551992207279",
    "token": "bxw75kmmwf",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Tiago",
    "whatsapp": "5551998752446",
    "token": "nzxzrc2cqw",
    "treinos": [],
-   "ultimasCargas": []
+   "ultimasCargas": [],
+   "bloqueado": false,
+   "acessoAte": "2027-03-29"
   }
  ],
  "biblioteca": [

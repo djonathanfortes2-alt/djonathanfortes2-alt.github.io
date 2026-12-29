@@ -307,6 +307,13 @@
     <button class="btn-azul" id="btn-fim-voltar">Voltar para minha página</button>
   </div>
 
+  <!-- ACESSO BLOQUEADO / VENCIDO (v5.5) -->
+  <div id="tela-bloqueio" class="hidden">
+    <p class="ok-grande">Acesso pausado 🔒</p>
+    <p class="ok-sub">Teu acesso ao app venceu. Fala com o professor para renovar e voltar a treinar. 💪</p>
+    <div class="centro"><button class="trocar" id="btn-bloqueio-trocar">Não sou eu — trocar de aluno</button></div>
+  </div>
+
   <!-- ÁREA DO PROFESSOR -->
   <div id="tela-prof" class="hidden">
     <button class="btn-escuro" id="btn-prof-voltar" style="width:auto;padding:10px 16px;font-size:15px;">← Voltar</button>
@@ -359,7 +366,7 @@
     <p class="erro hidden" id="erro-pt"></p>
   </div>
 
-  <p class="versao">App de Treinos v5.4 · treino montado por Djonathan Fortes</p>
+  <p class="versao">App de Treinos v5.5 · treino montado por Djonathan Fortes</p>
 </div>
 
 <script src="dados.js"></script>
@@ -452,6 +459,16 @@
         a.treinos.push(t);
       });
     });
+    // v5.5: bloqueios/renovações feitos no painel deste aparelho valem na
+    // hora aqui; o mesmo estado segue pelo formulário e entra nos dados
+    // publicados na sincronização, valendo em qualquer aparelho.
+    var acessos = o.acessos || {};
+    Object.keys(acessos).forEach(function (nomeAluno) {
+      var a = alunoPorNome(nomeAluno);
+      if (!a || !acessos[nomeAluno]) return;
+      a.bloqueado = !!acessos[nomeAluno].bloqueado;
+      if (acessos[nomeAluno].acessoAte) a.acessoAte = acessos[nomeAluno].acessoAte;
+    });
   }
 
   function norm(s) {
@@ -469,7 +486,7 @@
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
   function mostrar(tela) {
-    ["tela-nome", "tela-aluno", "tela-treino", "tela-fim", "tela-prof", "tela-prof-treino"].forEach(function (t) {
+    ["tela-nome", "tela-aluno", "tela-treino", "tela-fim", "tela-prof", "tela-prof-treino", "tela-bloqueio"].forEach(function (t) {
       $(t).classList.toggle("hidden", t !== tela);
     });
     window.scrollTo(0, 0);
@@ -568,6 +585,38 @@
     abrirAluno();
   }
 
+  // ---------- Acesso do aluno: bloqueio e validade de 3 meses (v5.5) ----------
+  // A regra mora nos DADOS PUBLICADOS (campo bloqueado/acessoAte de cada
+  // aluno): vale para qualquer link, navegador ou aparelho — não é um
+  // estado guardado só no telefone de quem bloqueou.
+  function hojeISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function somarMesesISO(iso, meses) {
+    var p = String(iso || hojeISO()).split("-");
+    var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1 + meses, 1, 12);
+    var ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(parseInt(p[2], 10), ultimo));
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function formatarDataBR(iso) {
+    var p = String(iso || "").split("-");
+    return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : "";
+  }
+  function acessoBloqueado(a) {
+    if (!a) return false;
+    if (a.bloqueado) return true;
+    if (a.acessoAte && hojeISO() > a.acessoAte) return true;
+    return false;
+  }
+  function textoAcesso(a) {
+    if (a.bloqueado) return "🔒 Acesso bloqueado";
+    if (a.acessoAte && hojeISO() > a.acessoAte) return "⏰ Acesso vencido em " + formatarDataBR(a.acessoAte);
+    if (a.acessoAte) return "✅ Acesso válido até " + formatarDataBR(a.acessoAte);
+    return "✅ Acesso liberado";
+  }
+
   // ---------- Página do aluno ----------
   var DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
   function treinoDeHoje(a) {
@@ -581,6 +630,10 @@
   }
   function abrirAluno() {
     var a = alunoAtual;
+    // v5.5: aluno bloqueado ou com a validade de 3 meses vencida vê só a
+    // tela de bloqueio — sem treino e sem execução, por qualquer caminho
+    // de entrada (link com token, nome ou aparelho lembrado).
+    if (acessoBloqueado(a)) { mostrar("tela-bloqueio"); return; }
     // Garante o token do aluno no endereço da página: se ele entrou pelo nome
     // dentro do WhatsApp, o "Abrir no Safari/Chrome" e o ícone instalado
     // carregam o endereço COM o token — a identidade viaja junto, sem digitar.
@@ -652,6 +705,7 @@
     return m ? parseInt(m[1], 10) : 60;
   }
   function abrirTreino(idx) {
+    if (acessoBloqueado(alunoAtual)) { mostrar("tela-bloqueio"); return; }
     treinoIdx = idx;
     treinoAtual = alunoAtual.treinos[idx];
     var salvo = null;
@@ -1011,10 +1065,11 @@
       var det = a.treinos.length ? a.treinos.map(function (t) { return esc(t.titulo) + " (" + esc(t.dia || "sem dia") + ", " + t.exercicios.length + " exercícios)"; }).join("; ") : "sem treino publicado";
       var cargas = (a.ultimasCargas || []).map(function (c) { return esc(c.exercicio) + ": " + esc(c.carga) + " kg"; }).join("; ");
       var whats = a.whatsapp ? "WhatsApp: " + esc(formatarTelefone(a.whatsapp)) : "WhatsApp: não cadastrado";
-      html += "<div class='aluno-linha'><strong>" + esc(a.nome) + "</strong><div class='det'>" + whats + "<br>" + det + (cargas ? "<br>Últimas cargas: " + cargas : "") + "</div>" +
+      html += "<div class='aluno-linha'><strong>" + esc(a.nome) + "</strong><div class='det'>" + whats + "<br>" + det + (cargas ? "<br>Últimas cargas: " + cargas : "") + "<br>" + textoAcesso(a) + "</div>" +
         "<div class='linha-botoes'>" +
         "<button class='btn-mini azul' data-acao='treino' data-nome='" + esc(a.nome) + "'>✏️ Montar/editar treino</button>" +
         "<button class='btn-mini' data-acao='convidar' data-nome='" + esc(a.nome) + "'>📲 Convidar no WhatsApp</button>" +
+        "<button class='btn-mini' data-acao='acesso' data-nome='" + esc(a.nome) + "'>" + (acessoBloqueado(a) ? "🔓 Desbloquear" : "🔒 Bloquear") + "</button>" +
         "</div></div>";
     });
     html += "</div><div class='card'><h3>Biblioteca (" + DADOS.biblioteca.length + " exercícios)</h3>";
@@ -1073,6 +1128,39 @@
     $("prof-novo-nome").value = "";
     $("prof-novo-whats").value = "";
     profMsg = "Aluno adicionado ✅ " + nome + " já aparece na lista, com o link pessoal dele pronto. Agora monta o treino dele e toca em “Convidar no WhatsApp” para mandar o link.";
+    abrirProf();
+  }
+
+  // v5.5: UM botão alterna bloquear/desbloquear. Desbloquear (ou renovar um
+  // acesso vencido) abre uma janela nova de 3 meses a partir de hoje. O
+  // estado vale na hora neste aparelho (overlay) e segue pelo formulário
+  // com o marcador professor-acesso, para a sincronização gravar nos dados
+  // publicados e valer em todos os aparelhos do aluno.
+  function alternarAcessoProf(nome) {
+    var a = alunoPorNome(nome);
+    if (!a) return;
+    var o = overlayProf();
+    o.acessos = o.acessos || {};
+    if (acessoBloqueado(a)) {
+      var ate = somarMesesISO(hojeISO(), 3);
+      a.bloqueado = false;
+      a.acessoAte = ate;
+      o.acessos[a.nome] = { bloqueado: false, acessoAte: ate };
+      enfileirar({
+        nome: a.nome, tipo: "cadastro", exercicio: "", carga: "", repeticoes: "",
+        observacoes: "professor-acesso; acao: renovar; acessoAte: " + ate + ";"
+      });
+      profMsg = a.nome + " liberado ✅ Acesso válido até " + formatarDataBR(ate) + ".";
+    } else {
+      a.bloqueado = true;
+      o.acessos[a.nome] = { bloqueado: true, acessoAte: a.acessoAte || "" };
+      enfileirar({
+        nome: a.nome, tipo: "cadastro", exercicio: "", carga: "", repeticoes: "",
+        observacoes: "professor-acesso; acao: bloquear;"
+      });
+      profMsg = a.nome + " bloqueado 🔒 Ele vê a tela de renovação até tu desbloqueares.";
+    }
+    salvarOverlayProf(o);
     abrirProf();
   }
 
@@ -1530,6 +1618,13 @@
     $("nome").value = ""; $("sugestoes").innerHTML = "";
     mostrar("tela-nome");
   });
+  $("btn-bloqueio-trocar").addEventListener("click", function () {
+    alunoAtual = null;
+    lsDel("apptreinos_aluno");
+    lsDel("apptreinos_aluno_token");
+    $("nome").value = ""; $("sugestoes").innerHTML = "";
+    mostrar("tela-nome");
+  });
   $("btn-voltar").addEventListener("click", function () { pararTimer(); abrirAluno(); });
   $("btn-concluir").addEventListener("click", concluirTreino);
   $("btn-fim-voltar").addEventListener("click", abrirAluno);
@@ -1562,6 +1657,7 @@
     var nome = b.getAttribute("data-nome");
     if (b.getAttribute("data-acao") === "treino") abrirEditorTreino(nome);
     else if (b.getAttribute("data-acao") === "convidar") convidarAluno(nome);
+    else if (b.getAttribute("data-acao") === "acesso") alternarAcessoProf(nome);
   });
   $("pt-existente").addEventListener("change", function () {
     var a = alunoPorNome(ptAluno);
