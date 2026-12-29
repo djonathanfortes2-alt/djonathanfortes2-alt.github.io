@@ -1,4 +1,4 @@
-// App de Treinos — service worker (v5.7)
+// App de Treinos — service worker (v5.8)
 //
 // Papel dele: (1) tornar o app instalável de verdade no Android — sem um
 // service worker ativo o Chrome não oferece a instalação pelo botão;
@@ -12,7 +12,7 @@
 // worker antigo ser substituído (o install já chama skipWaiting e o
 // activate já chama clients.claim, então a versão nova assume na hora e a
 // página aberta recarrega pelo controllerchange).
-var CACHE = "apptreinos-v57";
+var CACHE = "apptreinos-v58";
 var ESSENCIAIS = [
   "./",
   "./index.html",
@@ -40,6 +40,56 @@ self.addEventListener("activate", function (e) {
         }));
       })
       .then(function () { return self.clients.claim(); })
+  );
+});
+
+// ---------- Web Push (v5.8): aviso de fim de descanso com o app fechado ----------
+// Quem DISPARA é o serviço de push (Cloudflare Worker em push-worker/, que
+// agenda com Durable Object e envia na hora certa usando a chave VAPID
+// privada, que fica SÓ lá como secret). Este service worker só RECEBE:
+// mostra a notificação do sistema e, no toque, abre/foca o app já na tela
+// do treino daquele aluno (a URL vem no corpo do push e preserva
+// ?aluno=<token>). Sem o serviço ativo, nenhum push chega e nada muda:
+// o alerta com o app aberto (som/tela) segue como sempre foi.
+self.addEventListener("push", function (e) {
+  var dados = {};
+  try { dados = e.data ? e.data.json() : {}; } catch (err) {
+    try { dados = { body: e.data ? e.data.text() : "" }; } catch (err2) {}
+  }
+  var titulo = dados.title || "Descanso acabou ⏰";
+  var opcoes = {
+    body: dados.body || "Bora pra próxima série!",
+    icon: "icon-192.png",
+    badge: "icon-192.png",
+    tag: dados.tag || "descanso-treino",
+    renotify: true,
+    data: { url: dados.url || "./" }
+  };
+  if (dados.vibrate !== false) opcoes.vibrate = [220, 90, 220, 90, 420];
+  e.waitUntil(self.registration.showNotification(titulo, opcoes));
+});
+
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var alvo = (e.notification.data && e.notification.data.url) || "./";
+  var urlAlvo;
+  try { urlAlvo = new URL(alvo, self.registration.scope).href; } catch (err) { urlAlvo = self.registration.scope; }
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (janelas) {
+      for (var i = 0; i < janelas.length; i++) {
+        var j = janelas[i];
+        if (j.url.indexOf(self.registration.scope) === 0 && "focus" in j) {
+          // Janela do app já aberta: foca e, se ela está noutro aluno/URL,
+          // navega para a URL do aviso (preserva o ?aluno=<token>).
+          if (j.url !== urlAlvo && "navigate" in j) {
+            return j.navigate(urlAlvo).then(function (nj) { return (nj || j).focus(); }).catch(function () { return j.focus(); });
+          }
+          return j.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(urlAlvo);
+      return null;
+    })
   );
 });
 

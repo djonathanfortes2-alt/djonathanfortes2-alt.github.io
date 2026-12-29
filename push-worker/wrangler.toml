@@ -1,0 +1,20 @@
+# App de Treinos — Worker de push (fim de descanso)
+# A chave VAPID PRIVADA nao vai aqui: ela entra como SECRET do Worker
+# (painel: Settings -> Variables and Secrets -> Add -> Secret,
+#  nome VAPID_PRIVATE_KEY). Ver README-ATIVACAO.md nesta pasta.
+name = "app-treinos-push"
+main = "src/worker.js"
+compatibility_date = "2025-01-15"
+workers_dev = true
+
+[vars]
+VAPID_PUBLIC_KEY = "BAlH-zGPMRaYHdObT22O3ROUazWyQ3RTgu3MYZttm9eOKVJkL001vECVJv4UXxPoA4xfhNaW78QZEvpcTWF0IXw"
+VAPID_SUBJECT = "https://djonathanfortes2-alt.github.io/app/"
+
+[[durable_objects.bindings]]
+name = "AGENDA"
+class_name = "AgendaPush"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AgendaPush"]

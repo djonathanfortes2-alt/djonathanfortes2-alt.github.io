@@ -1,0 +1,1 @@
+{"dependencies":{"@block65/webcrypto-web-push":"^2.1.0"},"description":"Serviço de disparo do Web Push do App de Treinos (fim do descanso). Cloudflare Worker + Durable Object (alarme).","name":"app-treinos-push","private":true,"type":"module","version":"1.0.0"}

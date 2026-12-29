@@ -153,6 +153,16 @@
   .timer .tempo { font-size: 42px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .timer .rotulo { color: #aab4c8; font-size: 14px; }
   .timer.alerta { border-color: #35d07f; animation: piscaAlerta .45s ease-in-out 6 alternate; }
+  /* v5.8: convite único e simples para o aviso por notificação (push) */
+  .push-convite {
+    padding: 14px 16px; border: 2px solid #22304d; border-radius: 16px; margin-top: 14px;
+    background: #0d1424; text-align: center;
+  }
+  .push-convite p { color: #dbe4f3; font-size: 15px; line-height: 1.45; }
+  .push-convite .botoes { display: flex; gap: 10px; margin-top: 12px; }
+  .push-convite button { flex: 1; padding: 12px 8px; font-size: 15px; border-radius: 12px; font-weight: 700; }
+  .push-convite .sim { background: #1e7bff; border: 2px solid #1e7bff; color: #fff; }
+  .push-convite .nao { background: #141d31; border: 2px solid #22304d; color: #aab4c8; }
   @keyframes piscaAlerta { from { background: #0d1424; } to { background: #14532d; } }
   /* Reps na visão do aluno: valor fixo do professor, sem edição */
   .serie .reps-fixa {
@@ -311,6 +321,13 @@
       <div class="tempo" id="timer-tempo">0:00</div>
       <p class="meta" id="timer-dica" style="color:#7c8aa5;font-size:13px;margin-top:4px;">Tempo definido pelo professor — é só aguardar o aviso para a próxima série.</p>
     </div>
+    <div class="push-convite hidden" id="push-convite">
+      <p>Quer ser avisado quando o descanso acabar, mesmo com a tela bloqueada? 🔔</p>
+      <div class="botoes">
+        <button class="sim" id="btn-push-sim" type="button">Sim, avisar</button>
+        <button class="nao" id="btn-push-nao" type="button">Agora não</button>
+      </div>
+    </div>
     <div id="exercicios"></div>
     <button class="btn-azul" id="btn-concluir">Concluir treino ✅</button>
     <p class="erro hidden" id="erro-treino"></p>
@@ -383,7 +400,7 @@
     <p class="erro hidden" id="erro-pt"></p>
   </div>
 
-  <p class="versao">App de Treinos v5.7 · treino montado por Djonathan Fortes</p>
+  <p class="versao">App de Treinos v5.8 · treino montado por Djonathan Fortes</p>
 </div>
 
 <script src="dados.js"></script>
@@ -397,6 +414,113 @@
   };
   var DADOS = window.APP_DADOS || { alunos: [], biblioteca: [] };
   var APP_URL = "https://djonathanfortes2-alt.github.io/app/";
+
+  // ---------- Web Push (v5.8): aviso de fim de descanso com o app fechado ----------
+  // Arquitetura (gratuita): o app assina o Web Push do navegador com a chave
+  // VAPID PÚBLICA abaixo; ao marcar a série (✓), o app pede ao serviço de
+  // disparo (Cloudflare Worker em push-worker/, agendamento por Durable
+  // Object) para entregar a notificação daqui a X segundos (o descanso do
+  // exercício); o Worker assina com a chave VAPID PRIVADA (secret dele, nunca
+  // neste código) e o serviço de push do navegador entrega — o sw.js mostra
+  // a notificação mesmo com a tela bloqueada/app fechado (iPhone: app
+  // instalado na tela inicial, iOS 16.4+; Android: Chrome).
+  // PUSH_ENDPOINT vazio = serviço ainda não ativado: TODO o fluxo de push
+  // fica pronto e inerte (permissão e assinatura funcionam e a assinatura é
+  // registrada no formulário; só o agendamento espera o endereço do Worker).
+  // Para ativar, basta preencher PUSH_ENDPOINT com a URL do Worker publicado
+  // (window.APP_PUSH_ENDPOINT, se definido, tem prioridade — usado nos testes).
+  var VAPID_PUBLICA = "BAlH-zGPMRaYHdObT22O3ROUazWyQ3RTgu3MYZttm9eOKVJkL001vECVJv4UXxPoA4xfhNaW78QZEvpcTWF0IXw";
+  var PUSH_ENDPOINT = (typeof window !== "undefined" && window.APP_PUSH_ENDPOINT) || "";
+  var pushSubAtual = null; // PushSubscription deste aparelho (cache em memória)
+  function pushSuportado() {
+    return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  }
+  function urlBase64ParaBytes(s) {
+    var pad = "=".repeat((4 - (s.length % 4)) % 4);
+    var b64 = (s + pad).replace(/-/g, "+").replace(/_/g, "/");
+    var bruto = atob(b64), bytes = new Uint8Array(bruto.length);
+    for (var i = 0; i < bruto.length; i++) bytes[i] = bruto.charCodeAt(i);
+    return bytes;
+  }
+  // Garante a assinatura de push deste aparelho e a registra UMA vez por
+  // assinatura no mesmo canal de registros do app (Google Forms):
+  // tipo=cadastro (o formulário só aceita 'carga'/'cadastro'), nome do aluno
+  // e observações começando com o marcador "push-inscricao;" seguido do
+  // token do aluno e do JSON da assinatura. A sincronização ignora esse
+  // marcador (não aparece no painel) — ele existe para o serviço de disparo
+  // e para conferência. Se a assinatura mudar (endpoint novo), registra de novo.
+  function garantirInscricaoPush() {
+    if (!pushSuportado() || Notification.permission !== "granted") return Promise.resolve(null);
+    return navigator.serviceWorker.ready.then(function (reg) {
+      if (!reg || !reg.pushManager) return null;
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (sub) return sub;
+        return reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ParaBytes(VAPID_PUBLICA)
+        });
+      });
+    }).then(function (sub) {
+      if (!sub) return null;
+      pushSubAtual = sub;
+      var json = JSON.stringify(sub.toJSON ? sub.toJSON() : sub);
+      if (alunoAtual && lsGet("apptreinos_push_reg") !== sub.endpoint) {
+        enfileirar({
+          nome: alunoAtual.nome, tipo: "cadastro", exercicio: "", carga: "", repeticoes: "",
+          observacoes: "push-inscricao; token: " + (alunoAtual.token || "") + "; sub: " + json + ";"
+        });
+        lsSet("apptreinos_push_reg", sub.endpoint);
+      }
+      return sub;
+    }).catch(function () { return null; });
+  }
+  // Convite simples, uma vez (e de novo só 7+ dias depois de um "Agora não"):
+  // aparece junto do cronômetro no primeiro ✓ do aluno, com a frase direta.
+  // Sem tela extra: dois botões no próprio cartão.
+  function talvezOferecerPush() {
+    if (!pushSuportado()) return;
+    if (Notification.permission === "granted") { garantirInscricaoPush(); return; }
+    if (Notification.permission !== "default") return; // negada: não insiste
+    var ultima = parseInt(lsGet("apptreinos_push_convite") || "0", 10);
+    if (ultima && Date.now() - ultima < 7 * 24 * 3600 * 1000) return;
+    var box = $("push-convite");
+    if (box) box.classList.remove("hidden");
+  }
+  function responderConvitePush(aceitou) {
+    var box = $("push-convite");
+    if (box) box.classList.add("hidden");
+    lsSet("apptreinos_push_convite", String(Date.now()));
+    if (!aceitou) return;
+    try {
+      Notification.requestPermission().then(function (perm) {
+        if (perm === "granted") garantirInscricaoPush();
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  // Agenda o aviso no serviço de disparo: POST {subscription, delaySeconds,
+  // aluno, url} — o Worker segura até a hora e entrega o push. Inerte (e
+  // silencioso) enquanto PUSH_ENDPOINT estiver vazio ou sem assinatura:
+  // o alerta com o app aberto (som/tela) não depende disto.
+  function agendarPushDescanso(segundos) {
+    if (!PUSH_ENDPOINT || !pushSuportado() || Notification.permission !== "granted") return;
+    var enviar = function (sub) {
+      if (!sub) return;
+      try {
+        fetch(PUSH_ENDPOINT.replace(/\/$/, "") + "/agendar", {
+          method: "POST", keepalive: true, cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            subscription: sub.toJSON ? sub.toJSON() : sub,
+            delaySeconds: segundos,
+            aluno: alunoAtual ? (alunoAtual.token || "") : "",
+            url: APP_URL + (alunoAtual && alunoAtual.token ? "?aluno=" + alunoAtual.token : "")
+          })
+        }).catch(function () {});
+      } catch (e) {}
+    };
+    if (pushSubAtual) enviar(pushSubAtual);
+    else garantirInscricaoPush().then(enviar);
+  }
 
   // ---------- Ajustes do professor feitos neste aparelho ----------
   // Alunos novos e treinos montados/editados no painel do professor ficam salvos
@@ -651,6 +775,9 @@
     // tela de bloqueio — sem treino e sem execução, por qualquer caminho
     // de entrada (link com token, nome ou aparelho lembrado).
     if (acessoBloqueado(a)) { mostrar("tela-bloqueio"); return; }
+    // v5.8: se a permissão de push já foi concedida neste aparelho, garante
+    // a assinatura (renova se o serviço trocou o endpoint) a cada abertura.
+    try { garantirInscricaoPush(); } catch (e) {}
     // Garante o token do aluno no endereço da página: se ele entrou pelo nome
     // dentro do WhatsApp, o "Abrir no Safari/Chrome" e o ícone instalado
     // carregam o endereço COM o token — a identidade viaja junto, sem digitar.
@@ -861,7 +988,11 @@
     treinoAtual.exercicios.forEach(function (e) { if (e.nome === nomeEx) ex = e; });
     // Conta pelo relógio (instante final), não por decremento: continua certo
     // mesmo se a tela bloquear ou o navegador pausar o temporizador.
-    timerFim = Date.now() + segundosDescanso(ex ? ex.descanso : "60s") * 1000;
+    var segDescanso = segundosDescanso(ex ? ex.descanso : "60s");
+    timerFim = Date.now() + segDescanso * 1000;
+    // v5.8: agenda TAMBÉM o aviso por push para a mesma hora (inerte até o
+    // serviço de disparo ser ativado; o cronômetro da tela não muda).
+    agendarPushDescanso(segDescanso);
     pararTimer();
     reconhecerAlerta(true);
     var box = $("timer");
@@ -959,6 +1090,9 @@
   $("timer").addEventListener("click", function () {
     if (alertaAtivo) reconhecerAlerta(false);
   });
+  // v5.8: botões do convite de push (Sim pede a permissão; Agora não adia).
+  $("btn-push-sim").addEventListener("click", function () { responderConvitePush(true); });
+  $("btn-push-nao").addEventListener("click", function () { responderConvitePush(false); });
   // O primeiro toque numa série feita é o gesto que destrava som e
   // notificação no aparelho — prepara os dois ali, uma vez só, sem telas.
   function prepararAlerta() {
@@ -966,12 +1100,11 @@
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
     } catch (e) {}
-    try {
-      if ("Notification" in window && Notification.permission === "default" && !lsGet("apptreinos_notif_pedida")) {
-        lsSet("apptreinos_notif_pedida", "1");
-        Notification.requestPermission().catch(function () {});
-      }
-    } catch (e) {}
+    // v5.8: a permissão de notificação NÃO é mais pedida em silêncio no
+    // primeiro ✓ — antes vai o convite com a frase simples ("Quer ser
+    // avisado quando o descanso acabar, mesmo com a tela bloqueada?") e o
+    // aluno toca em "Sim, avisar"; aí sim o navegador pede a permissão.
+    try { talvezOferecerPush(); } catch (e) {}
   }
   function tocarSomAlerta() {
     try {
