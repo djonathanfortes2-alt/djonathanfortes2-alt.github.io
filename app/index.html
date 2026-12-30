@@ -472,7 +472,7 @@
     <p class="erro hidden" id="erro-bf"></p>
   </div>
 
-  <p class="versao">App de Treinos v6.1 · treino montado por Djonathan Fortes</p>
+  <p class="versao">App de Treinos v6.2 · treino montado por Djonathan Fortes</p>
 </div>
 
 <script src="dados.js"></script>
@@ -675,13 +675,30 @@
     // v5.5: bloqueios/renovações feitos no painel deste aparelho valem na
     // hora aqui; o mesmo estado segue pelo formulário e entra nos dados
     // publicados na sincronização, valendo em qualquer aparelho.
+    // v6.2: antes de aplicar o overlay, guardamos o estado que está nos
+    // DADOS PUBLICADOS (a._pubAcesso) de TODOS os alunos. Se o publicado
+    // já alcançou o overlay, a pendência acabou: a entrada do overlay é
+    // apagada. Se ainda não alcançou, o painel mostra "publicando" em
+    // vez de fingir que o bloqueio/liberação já vale em todo lugar.
+    // (Toda chamada de aplicarOverlayProf acontece sobre dados recém-
+    // carregados dos publicados — início, ou a busca fresca que troca
+    // DADOS antes de reaplicar o overlay.)
+    DADOS.alunos.forEach(function (a) {
+      a._pubAcesso = { bloqueado: !!a.bloqueado, acessoAte: a.acessoAte || "" };
+    });
     var acessos = o.acessos || {};
+    var acessosMudou = false;
     Object.keys(acessos).forEach(function (nomeAluno) {
       var a = alunoPorNome(nomeAluno);
       if (!a || !acessos[nomeAluno]) return;
       a.bloqueado = !!acessos[nomeAluno].bloqueado;
       if (acessos[nomeAluno].acessoAte) a.acessoAte = acessos[nomeAluno].acessoAte;
+      if (a._pubAcesso.bloqueado === a.bloqueado && (a._pubAcesso.acessoAte || "") === (a.acessoAte || "")) {
+        delete acessos[nomeAluno];
+        acessosMudou = true;
+      }
     });
+    if (acessosMudou) { o.acessos = acessos; salvarOverlayProf(o); }
     // v6.0: biblioteca — exercícios criados/editados no painel deste
     // aparelho valem na hora aqui (upsert pelo id estável); o mesmo estado
     // segue pelo formulário (marcador professor-biblioteca-json) e entra
@@ -845,11 +862,25 @@
     if (a.acessoAte && hojeISO() > a.acessoAte) return true;
     return false;
   }
+  // v6.2: o estado de acesso está "publicando" quando o estado efetivo
+  // (overlay deste aparelho) ainda difere do que está nos dados
+  // PUBLICADOS — ou seja, o aluno, no aparelho DELE, ainda não vê a
+  // mudança. O painel diz isso em vez de fingir que já valeu.
+  function acessoPublicando(a) {
+    if (!a || !a._pubAcesso) return false;
+    return a._pubAcesso.bloqueado !== !!a.bloqueado ||
+      (a._pubAcesso.acessoAte || "") !== (a.acessoAte || "");
+  }
   function textoAcesso(a) {
-    if (a.bloqueado) return "🔒 Acesso bloqueado";
-    if (a.acessoAte && hojeISO() > a.acessoAte) return "⏰ Acesso vencido em " + formatarDataBR(a.acessoAte);
-    if (a.acessoAte) return "✅ Acesso válido até " + formatarDataBR(a.acessoAte);
-    return "✅ Acesso liberado";
+    var t;
+    if (a.bloqueado) t = "🔒 Acesso bloqueado";
+    else if (a.acessoAte && hojeISO() > a.acessoAte) t = "⏰ Acesso vencido em " + formatarDataBR(a.acessoAte);
+    else if (a.acessoAte) t = "✅ Acesso válido até " + formatarDataBR(a.acessoAte);
+    else t = "✅ Acesso liberado";
+    if (acessoPublicando(a)) {
+      t += "<br>⏳ Publicando: neste aparelho já vale; no aparelho dele vale em alguns minutos, quando a sincronização publicar.";
+    }
+    return t;
   }
 
   // ---------- Página do aluno ----------
@@ -926,6 +957,12 @@
     // v5.9: ficou um treino sem concluir neste aparelho? Avisa aqui, com
     // "Concluir agora" / "Descartar".
     try { atualizarAvisoPendente(); } catch (e) {}
+    // v6.2: confere os dados PUBLICADOS frescos (sem cache) logo depois de
+    // abrir: se o professor bloqueou e a sincronização já publicou, a tela
+    // de bloqueio aparece nesta mesma sessão — sem depender de fechar e
+    // reabrir o app. (A checagem só troca a tela se ainda estivermos na
+    // tela do aluno; treino em execução não é interrompido.)
+    try { atualizarDadosAluno(); } catch (e) {}
     // v5.3: com o token já garantido no endereço, remonta os cartões de
     // instalação — o botão "Abrir no Safari" e o link copiável saem com o
     // endereço DESTE aluno, mesmo quando ele entrou pelo nome.
@@ -1573,29 +1610,70 @@
       ? "Cargas sincronizadas por último em " + formatarDataHora(DADOS.sincronizadoEm) + ". Este painel confere de novo sozinho a cada minuto."
       : "As cargas dos alunos são sincronizadas automaticamente ao longo do dia.";
   }
-  function atualizarDadosProf() {
+  // v6.2: busca os dados PUBLICADOS frescos (sem cache) e devolve o objeto
+  // parseado, ou null se algo falhar. É a mesma busca do painel do
+  // professor — agora compartilhada com a tela do aluno.
+  function buscarDadosFrescos() {
     return fetch("dados.js?ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.text(); })
       .then(function (txt) {
         var i = txt.indexOf("window.APP_DADOS");
-        if (i === -1) return false;
+        if (i === -1) return null;
         var ini = txt.indexOf("{", i), fim = txt.lastIndexOf("}");
-        if (ini === -1 || fim <= ini) return false;
+        if (ini === -1 || fim <= ini) return null;
         var novos = JSON.parse(txt.slice(ini, fim + 1));
-        if (!novos || !novos.alunos) return false;
-        var mudou = (novos.sincronizadoEm || "") !== (DADOS.sincronizadoEm || "");
-        DADOS = novos;
-        aplicarOverlayProf();
-        if (!$("tela-prof").classList.contains("hidden")) abrirProf();
-        return mudou;
+        if (!novos || !novos.alunos) return null;
+        return novos;
       })
-      .catch(function () { return false; });
+      .catch(function () { return null; });
+  }
+  function atualizarDadosProf() {
+    return buscarDadosFrescos().then(function (novos) {
+      if (!novos) return false;
+      var mudou = (novos.sincronizadoEm || "") !== (DADOS.sincronizadoEm || "");
+      DADOS = novos;
+      aplicarOverlayProf();
+      if (!$("tela-prof").classList.contains("hidden")) abrirProf();
+      return mudou;
+    });
+  }
+  // v6.2: re-checagem do ALUNO com dados frescos. Troca DADOS pelos
+  // publicados, reaplica o overlay deste aparelho e, se o aluno estiver
+  // bloqueado (ou vencido) nos dados que valem, mostra a tela de bloqueio.
+  // Só age com a tela do aluno visível: um treino em execução não é
+  // interrompido no meio.
+  var alunoRechecando = false;
+  function atualizarDadosAluno() {
+    if (alunoRechecando || !alunoAtual) return Promise.resolve(false);
+    if ($("tela-aluno").classList.contains("hidden")) return Promise.resolve(false);
+    alunoRechecando = true;
+    return buscarDadosFrescos().then(function (novos) {
+      alunoRechecando = false;
+      if (!novos) return false;
+      DADOS = novos;
+      aplicarOverlayProf();
+      var a = alunoPorNome(alunoAtual.nome);
+      if (!a) return false;
+      alunoAtual = a;
+      if (acessoBloqueado(a) && !$("tela-aluno").classList.contains("hidden")) {
+        mostrar("tela-bloqueio");
+        return true;
+      }
+      return false;
+    }).catch(function () { alunoRechecando = false; return false; });
   }
   setInterval(function () {
     if (!$("tela-prof").classList.contains("hidden")) atualizarDadosProf();
   }, 60000);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible" && !$("tela-prof").classList.contains("hidden")) atualizarDadosProf();
+  });
+  // v6.2: aluno que volta para o app (trocou de aplicativo e voltou)
+  // também re-confere o bloqueio com dados frescos.
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && !$("tela-aluno").classList.contains("hidden")) {
+      try { atualizarDadosAluno(); } catch (e) {}
+    }
   });
 
   function abrirProf() {
@@ -1723,7 +1801,7 @@
         nome: a.nome, tipo: "cadastro", exercicio: "", carga: "", repeticoes: "",
         observacoes: "professor-acesso; acao: renovar; acessoAte: " + ate + ";"
       });
-      profMsg = a.nome + " liberado ✅ Acesso válido até " + formatarDataBR(ate) + ".";
+      profMsg = a.nome + " liberado ✅ Neste aparelho já está valendo, com acesso até " + formatarDataBR(ate) + ". No aparelho dele, a liberação vale assim que a sincronização publicar (alguns minutos).";
     } else {
       a.bloqueado = true;
       o.acessos[a.nome] = { bloqueado: true, acessoAte: a.acessoAte || "" };
@@ -1731,7 +1809,7 @@
         nome: a.nome, tipo: "cadastro", exercicio: "", carga: "", repeticoes: "",
         observacoes: "professor-acesso; acao: bloquear;"
       });
-      profMsg = a.nome + " bloqueado 🔒 Ele vê a tela de renovação até tu desbloqueares.";
+      profMsg = a.nome + " bloqueado 🔒 Neste aparelho já está valendo. No aparelho dele, o bloqueio vale assim que a sincronização publicar (alguns minutos) — até lá ele ainda pode abrir o treino.";
     }
     salvarOverlayProf(o);
     abrirProf();
