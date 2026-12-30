@@ -56,15 +56,11 @@ window.APP_DADOS = {
      "exercicio": "Supino reto com barra",
      "carga": "9088848",
      "repeticoes": "8-10",
-     "quando": "2026-12-30"
+     "quando": "2026-12-29"
     }
    ],
    "bloqueado": false,
-   "acessoAte": "2027-03-30",
-   "ultimoTreino": {
-    "inicio": "2026-12-30T11:30:17-03:00",
-    "treino": "Treino A — Peito e tríceps"
-   }
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Bruna",
@@ -669,5 +665,5 @@ window.APP_DADOS = {
    "video": ""
   }
  ],
- "sincronizadoEm": "2026-12-30T11:54:18-03:00"
+ "sincronizadoEm": "2026-12-30T11:56:00-03:00"
 };
