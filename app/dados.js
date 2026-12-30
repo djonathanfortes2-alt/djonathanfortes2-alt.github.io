@@ -14,7 +14,7 @@ window.APP_DADOS = {
     {
      "titulo": "Treino A — Peito e tríceps",
      "dia": "Segunda",
-     "nota": "Treino de teste montado pelo Muse para o Djonathan testar a visão do aluno.",
+     "nota": "",
      "exercicios": [
       {
        "nome": "Supino reto com barra",
@@ -22,23 +22,18 @@ window.APP_DADOS = {
        "reps": "8-10",
        "descanso": "90s",
        "obs": "",
-       "video": "https://www.youtube.com/watch?v=EZMYCLKuGow"
-      },
-      {
-       "nome": "Supino inclinado com halteres",
-       "series": 3,
-       "reps": "10-12",
-       "descanso": "60s",
-       "obs": "",
-       "video": "https://www.youtube.com/watch?v=Ky_JXqloq0w"
+       "video": "https://www.youtube.com/watch?v=EZMYCLKuGow",
+       "cargaAlvo": "40",
+       "grupo": "g1"
       },
       {
        "nome": "Tríceps pulley com corda",
        "series": 3,
-       "reps": "12-15",
-       "descanso": "45s",
+       "reps": "10-12",
+       "descanso": "60s",
        "obs": "",
-       "video": "https://www.youtube.com/watch?v=dTqDKC0D6P4"
+       "video": "https://www.youtube.com/watch?v=dTqDKC0D6P4",
+       "grupo": "g1"
       },
       {
        "nome": "Crucifixo reto com halteres",
@@ -47,6 +42,14 @@ window.APP_DADOS = {
        "descanso": "60s",
        "obs": "",
        "video": "https://www.youtube.com/watch?v=uDMmccuPVPQ"
+      },
+      {
+       "nome": "Supino inclinado com halteres",
+       "series": 3,
+       "reps": "10-12",
+       "descanso": "60s",
+       "obs": "",
+       "video": "https://www.youtube.com/watch?v=Ky_JXqloq0w"
       }
      ]
     }
@@ -665,5 +668,5 @@ window.APP_DADOS = {
    "video": ""
   }
  ],
- "sincronizadoEm": "2026-12-29T19:43:50-03:00"
+ "sincronizadoEm": "2026-12-29T21:01:36-03:00"
 };
