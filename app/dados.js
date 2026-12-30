@@ -29,8 +29,8 @@ window.APP_DADOS = {
       {
        "nome": "Tríceps pulley com corda",
        "series": 3,
-       "reps": "12-15",
-       "descanso": "45s",
+       "reps": "10-12",
+       "descanso": "60s",
        "obs": "",
        "video": "https://www.youtube.com/watch?v=dTqDKC0D6P4",
        "grupo": "g1"
@@ -668,5 +668,5 @@ window.APP_DADOS = {
    "video": ""
   }
  ],
- "sincronizadoEm": "2026-12-29T21:05:28-03:00"
+ "sincronizadoEm": "2026-12-29T21:02:07-03:00"
 };
