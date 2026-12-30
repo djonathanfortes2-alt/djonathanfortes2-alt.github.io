@@ -14,7 +14,7 @@ window.APP_DADOS = {
     {
      "titulo": "Treino A — Peito e tríceps",
      "dia": "Segunda",
-     "nota": "",
+     "nota": "Treino de teste montado pelo Muse para o Djonathan testar a visão do aluno.",
      "exercicios": [
       {
        "nome": "Supino reto com barra",
@@ -22,26 +22,7 @@ window.APP_DADOS = {
        "reps": "8-10",
        "descanso": "90s",
        "obs": "",
-       "video": "https://www.youtube.com/watch?v=EZMYCLKuGow",
-       "cargaAlvo": "40",
-       "grupo": "g1"
-      },
-      {
-       "nome": "Tríceps pulley com corda",
-       "series": 3,
-       "reps": "12-15",
-       "descanso": "45s",
-       "obs": "",
-       "video": "https://www.youtube.com/watch?v=dTqDKC0D6P4",
-       "grupo": "g1"
-      },
-      {
-       "nome": "Crucifixo reto com halteres",
-       "series": 3,
-       "reps": "12",
-       "descanso": "60s",
-       "obs": "",
-       "video": "https://www.youtube.com/watch?v=uDMmccuPVPQ"
+       "video": "https://www.youtube.com/watch?v=EZMYCLKuGow"
       },
       {
        "nome": "Supino inclinado com halteres",
@@ -50,30 +31,36 @@ window.APP_DADOS = {
        "descanso": "60s",
        "obs": "",
        "video": "https://www.youtube.com/watch?v=Ky_JXqloq0w"
+      },
+      {
+       "nome": "Tríceps pulley com corda",
+       "series": 3,
+       "reps": "12-15",
+       "descanso": "45s",
+       "obs": "",
+       "video": "https://www.youtube.com/watch?v=dTqDKC0D6P4"
+      },
+      {
+       "nome": "Crucifixo reto com halteres",
+       "series": 3,
+       "reps": "12",
+       "descanso": "60s",
+       "obs": "",
+       "video": "https://www.youtube.com/watch?v=uDMmccuPVPQ"
       }
      ]
     }
    ],
    "ultimasCargas": [
     {
-     "exercicio": "Tríceps pulley com corda",
-     "carga": "",
-     "repeticoes": "12-15",
-     "quando": "2026-12-29"
-    },
-    {
      "exercicio": "Supino reto com barra",
-     "carga": "42,5",
+     "carga": "9088848",
      "repeticoes": "8-10",
      "quando": "2026-12-29"
     }
    ],
    "bloqueado": false,
-   "acessoAte": "2027-03-29",
-   "ultimoTreino": {
-    "inicio": "2026-12-29T21:10:47-03:00",
-    "treino": "Treino A — Peito e tríceps"
-   }
+   "acessoAte": "2027-03-29"
   },
   {
    "nome": "Bruna",
@@ -678,5 +665,5 @@ window.APP_DADOS = {
    "video": ""
   }
  ],
- "sincronizadoEm": "2026-12-29T21:10:55-03:00"
+ "sincronizadoEm": "2026-12-29T21:12:05-03:00"
 };
