@@ -60,7 +60,7 @@ window.APP_DADOS = {
     }
    ],
    "bloqueado": true,
-   "acessoAte": "2027-03-29",
+   "acessoAte": "2027-03-30",
    "ultimoTreino": {
     "inicio": "2026-12-30T11:30:17-03:00",
     "treino": "Treino A — Peito e tríceps"
@@ -669,5 +669,5 @@ window.APP_DADOS = {
    "video": ""
   }
  ],
- "sincronizadoEm": "2026-12-30T11:42:40-03:00"
+ "sincronizadoEm": "2026-12-30T11:47:07-03:00"
 };
