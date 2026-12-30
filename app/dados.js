@@ -59,7 +59,7 @@ window.APP_DADOS = {
      "quando": "2026-12-30"
     }
    ],
-   "bloqueado": true,
+   "bloqueado": false,
    "acessoAte": "2027-03-30",
    "ultimoTreino": {
     "inicio": "2026-12-30T11:30:17-03:00",
@@ -669,5 +669,5 @@ window.APP_DADOS = {
    "video": ""
   }
  ],
- "sincronizadoEm": "2026-12-30T11:47:07-03:00"
+ "sincronizadoEm": "2026-12-30T11:54:18-03:00"
 };
